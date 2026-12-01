@@ -1,0 +1,20 @@
+TROCA DO SITE · Doçuras da Deusa
+
+1. Abra github.com/docurasdadeusa/cardapio
+2. Clique em Add file > Upload files
+3. Abra esta pasta, selecione TUDO que está dentro dela (arquivos e as pastas img e js) e arraste para a página.
+   Não arraste a pasta "troca" em si, só o conteúdo.
+4. Em "Commit changes" escreva: Loja nova no ar
+5. Clique em Commit changes. Em 1 ou 2 minutos o site novo está no ar.
+
+O que acontece:
+- index.html vira a loja nova.
+- index-final.html e cardapio-festas.html passam a levar para a loja nova (links antigos, bio e QR codes continuam funcionando, com os UTMs).
+- As versões antigas ficam guardadas como antigo-inicio.html, antigo-encomendas.html e antigo-festas.html.
+- natal.html (Lista VIP) não muda.
+
+Depois de subir, confira no celular:
+- O almoço do dia aparece com o prato da planilha.
+- Um pedido de teste abre o WhatsApp com o resumo.
+
+Para testar sem sujar as métricas, abra o site com ?interno=1 no final do endereço uma vez nesse aparelho.
