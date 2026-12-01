@@ -125,113 +125,148 @@
   function ultimoPedido() { return S.get('dd_ultimo', null); }
 
   /* ================= TELAS ================= */
+  function icZap() { return '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.6-5.2A8.5 8.5 0 1 1 21 11.5z"/></svg>'; }
+  function icPin() { return '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.3 7 13 7 13s7-7.7 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>'; }
+  function icMais() { return '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'; }
   function topo() {
     return (CF.modoTeste ? '<div class="teste">Versão de teste · nada aqui vale como pedido real</div>' : '') +
-      '<header class="topo"><div class="marca"><p class="assin">Doçuras da <b>Deusa</b></p><p class="leg">' + esc(CF.referencia) + '</p></div>' +
-      '<a class="btn-zap" href="https://wa.me/' + CF.whatsapp + '" target="_blank" rel="noopener" aria-label="Falar no WhatsApp" data-zap="topo">' + icZap() + '</a></header>';
+      '<header class="topo"><img class="logo" src="img/logo-coracao.webp" alt="" width="44" height="42"><div class="marca"><p class="assin">Doçuras da <b>Deusa</b></p><p class="slogan">Carinho que vira sabor.</p></div>' +
+      '<a class="btn-zap" href="https://wa.me/' + CF.whatsapp + '" target="_blank" rel="noopener" aria-label="Falar no WhatsApp" data-zap="topo">' + icZap() + '</a></header>' +
+      '';
   }
-  function icZap() { return '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.6-5.2A8.5 8.5 0 1 1 21 11.5z"/></svg>'; }
 
-  function cartaoAlmoco() {
-    var AL = st.AL;
-    if (!AL) return '<div class="banner-wrap"><div class="esqueleto" aria-hidden="true"></div></div>';
-    var ok = AL.ok && AL.aberto, img = AL.ok ? fotoPrato(AL.proteina) : '';
-    var eb = AL.ok && AL.dia_txt ? cap(String(AL.dia_txt).split(',')[0]) + ' · almoço' : 'Almoço do dia';
-    var nome = AL.ok && AL.proteina ? AL.proteina : 'Prato do dia';
-    var acao = !AL.ok ? 'Ver no WhatsApp' : ok ? (AL.eh_hoje === false ? 'Reservas abertas para ' + AL.dia_txt : 'Reservar até ' + (AL.limite_hora || '11h')) : (AL.motivo || 'Reservas fechadas hoje');
-    return '<div class="banner-wrap"><button type="button" class="banner" data-acao="ir" data-h="#almoco" data-caminho="almoco">' +
-      '<span class="txt"><span class="eb">' + esc(eb) + '</span><span class="nome' + (nome.length > 14 ? ' longo' : '') + '">' + esc(nome) + '</span>' +
-      (AL.ok && AL.preco_p ? '<span class="vl">' + brlCurto(Number(AL.preco_p)) + '</span>' : '') + '<span class="acao">' + esc(acao) + ' ›</span></span>' +
-      (img ? '<img class="foto" src="' + esc(img) + '" alt="" width="104" height="104" decoding="async">' : '') + '</button></div>';
+  function destacarUltima(t) { var p = String(t).trim().split(' '); if (p.length < 2) return '<b>' + esc(t) + '</b>'; var u = p.pop(); return esc(p.join(' ')) + ' <b>' + esc(u) + '</b>'; }
+  /* ---------- destaques (carrossel do topo) ---------- */
+  function destaques() {
+    var AL = st.AL, h = '<div class="destaques" id="destaques">';
+    h += '<button type="button" class="dest deusa" data-acao="ir" data-h="#cat/bolos"><span class="dtxt"><span class="eb">Feito à mão</span><span class="dnome">Cada bolo é decorado pela <b>Deusa</b></span><span class="dacao">Ver os bolos ›</span></span><img class="dfoto mae" src="img/enc-deusa.webp" alt="A Deusa decorando um bolo"></button>';
+    // almoço
+    var ok = AL && AL.ok && AL.aberto, img = AL && AL.ok ? fotoPrato(AL.proteina) : '';
+    var eb = AL && AL.ok && AL.dia_txt ? cap(String(AL.dia_txt).split(',')[0]) + ' · almoço' : 'Almoço do dia';
+    var nome = AL && AL.ok && AL.proteina ? AL.proteina : 'Prato do dia';
+    var acao = !AL ? 'Carregando…' : !AL.ok ? 'Ver no WhatsApp' : ok ? (AL.eh_hoje === false ? 'Reserve para ' + AL.dia_txt : 'Reserve até ' + (AL.limite_hora || '11h')) : (AL.motivo || 'Reservas fechadas hoje');
+    h += '<button type="button" class="dest rosa" data-acao="ir" data-h="#almoco" data-caminho="almoco"><span class="dtxt"><span class="eb">' + esc(eb) + '</span><span class="dnome">' + destacarUltima(nome) + '</span>' +
+      (AL && AL.ok && AL.preco_p ? '<span class="dvl">' + brlCurto(Number(AL.preco_p)) + '</span>' : '') + '<span class="dacao">' + esc(acao) + ' ›</span></span>' +
+      (img ? '<img class="dfoto suave" src="' + esc(img) + '" alt="">' : '') + '</button>';
+    if (festasAtivo()) h += '<button type="button" class="dest verde" data-acao="ir" data-h="#cat/festas" data-caminho="natal"><span class="dtxt"><span class="eb">Festas de fim de ano</span><span class="dnome">Sua <b>ceia</b> pronta</span><span class="dsub">Retirada 23, 24, 30 e 31/12</span><span class="dacao">Ver o cardápio ›</span></span><img class="dfoto" src="img/festas-familia.webp" alt=""></button>';
+    h += '<button type="button" class="dest azul" data-acao="ir" data-h="#cat/kits" data-caminho="encomenda"><span class="dtxt"><span class="eb">Para sua festa</span><span class="dnome"><b>Kits</b> festa</span><span class="dsub">Bolo, salgados e doces para até 25 pessoas</span><span class="dacao">A partir de ' + brlCurto(EN.kits[0].preco) + ' ›</span></span><img class="dfoto" src="img/enc-lacos.webp" alt=""></button>';
+    h += '</div><div class="pontos" aria-hidden="true">' + (festasAtivo() ? '<i class="on"></i><i></i><i></i><i></i>' : '<i class="on"></i><i></i><i></i>') + '</div>';
+    return h;
+  }
+
+  /* ---------- categorias ---------- */
+  var CATS = [
+    { id: 'almoco', nome: 'Almoço', img: 'img/almoco-strogonoff.webp', h: '#almoco' },
+    { id: 'kits', nome: 'Kits festa', img: 'img/enc-bordas.webp', h: '#cat/kits' },
+    { id: 'bolos', nome: 'Bolos', img: 'img/enc-alpino.webp', h: '#cat/bolos' },
+    { id: 'salgados', nome: 'Salgados', img: 'img/enc-coxinha.webp', h: '#cat/salgados' },
+    { id: 'doces', nome: 'Doces', img: 'img/enc-brigadeiro.webp', h: '#cat/doces' },
+    { id: 'festas', nome: 'Festas', img: 'img/festas-empadao_frango.webp', h: '#cat/festas', sazonal: true }
+  ];
+  function catsAtivas() { return CATS.filter(function (c) { return !c.sazonal || festasAtivo(); }); }
+  function categorias() {
+    return '<div class="cats">' + catsAtivas().map(function (c) {
+      return '<button type="button" class="cat" data-acao="ir" data-h="' + c.h + '"><span class="cimg"><img src="' + c.img + '" alt="" loading="lazy"></span><span>' + c.nome + '</span></button>';
+    }).join('') + '</div>';
+  }
+
+  /* ---------- cartões de produto ---------- */
+  function cardProd(o) {
+    // o: {tipo, id, g, carrinho, img, nome, sub, preco, selo, peq}
+    return '<button type="button" class="pc' + (o.peq ? ' peq' : '') + '" data-acao="folha" data-tipo="' + o.tipo + '" data-id="' + o.id + '"' + (o.g ? ' data-g="' + o.g + '" data-carrinho="' + o.carrinho + '"' : '') + ' aria-label="' + esc(o.nome + ', ' + o.preco) + '">' +
+      '<span class="pimg">' + (o.img ? '<img src="' + o.img + '" alt="" loading="lazy" decoding="async">' : '') + (o.selo ? '<span class="pselo">' + esc(o.selo) + '</span>' : '') + '<span class="pmais" aria-hidden="true">' + icMais() + '</span></span>' +
+      '<span class="pnome">' + esc(o.nome) + '</span>' + (o.sub ? '<span class="psub">' + esc(o.sub) + '</span>' : '') + '<span class="ppreco">' + o.preco + '</span></button>';
+  }
+  function cardKit(k) {
+    return '<button type="button" class="pc kit" data-acao="folha" data-tipo="kit" data-id="' + k.id + '" aria-label="Montar Kit ' + esc(k.nome) + '">' +
+      '<span class="pimg kitbg"><span class="kp"><b>' + k.pessoas + '</b>pessoas</span><img class="kitfoto" src="img/enc-kit-' + k.id + '.webp" alt="" loading="lazy" onerror="this.remove()"><span class="kpes">' + k.pessoas + ' pessoas</span>' + (k.selo ? '<span class="pselo">' + esc(k.selo) + '</span>' : '') + '<span class="pmais" aria-hidden="true">' + icMais() + '</span></span>' +
+      '<span class="pnome">Kit ' + esc(k.nome) + '</span><span class="psub">' + kgTxt(k.kg) + ' de bolo, ' + k.sal + ' salgados e ' + k.doc + ' doces</span><span class="ppreco">' + brlCurto(k.preco) + '</span></button>';
+  }
+  function cBolo(b, peq) { return cardProd({ tipo: 'bolo', id: b.id, img: 'img/enc-' + b.id + '.webp', nome: b.nome, preco: brlCurto(b.kg) + ' <small>o kg</small>', selo: b.selo, peq: peq }); }
+  function cUnid(p, g, carrinho, peq) { return cardProd({ tipo: 'unid', id: p.id, g: g, carrinho: carrinho, img: 'img/enc-' + p.id + '.webp', nome: p.nome, preco: brl(p.preco) + ' <small>un.</small>', peq: peq }); }
+  function cCombo(p) { return cardProd({ tipo: 'combo', id: p.id, img: 'img/festas-' + p.id + '.webp', nome: 'Combo ' + p.nome, sub: 'Até ' + p.pessoas + ' pessoas', preco: brlCurto(p.preco), selo: p.selo }); }
+  function cAvulso(it) { return cardProd({ tipo: 'avulso', id: it.id, img: 'img/festas-' + it.id + '.webp', nome: it.nome, preco: '<small>a partir de</small> ' + brlCurto(it.tam[0][1]) }); }
+  function avulso(id) { for (var i = 0; i < FE.avulsos.length; i++) { var p = byId(FE.avulsos[i].itens, id); if (p) return p; } return null; }
+
+  function fileira(titulo, sub, cards, ver, area) {
+    return '<section class="fil"' + (area ? ' data-area="' + area + '"' : '') + '><div class="filtop"><div><h2 class="filt">' + titulo + '</h2>' + (sub ? '<p class="leg">' + sub + '</p>' : '') + '</div>' +
+      (ver ? '<button type="button" class="ver" data-acao="ir" data-h="' + ver + '">Ver tudo ›</button>' : '') + '</div><div class="trilho">' + cards.join('') + '</div></section>';
   }
 
   function telaLoja() {
     var h = topo();
-    h += '<nav class="abas" aria-label="Seções">' +
-      '<button type="button" class="aba" data-acao="ir" data-h="#almoco" data-caminho="almoco">Almoço</button>' +
-      '<button type="button" class="aba" data-acao="rolar" data-alvo="kits">Kits festa</button>' +
-      '<button type="button" class="aba" data-acao="rolar" data-alvo="bolos">Bolos</button>' +
-      '<button type="button" class="aba" data-acao="rolar" data-alvo="salgados">Salgados e doces</button>' +
-      (festasAtivo() ? '<button type="button" class="aba" data-acao="rolar" data-alvo="festas">Festas de fim de ano</button>' : '') +
-      '<button type="button" class="aba" data-acao="rolar" data-alvo="retirada">Onde retirar</button></nav>';
-
-    h += cartaoAlmoco();
-    h += '<div class="caminhos"><button type="button" class="caminho" data-acao="rolar" data-alvo="kits" data-caminho="encomenda"><span class="eb">Encomenda</span><b>Kits, bolos, salgados e doces</b><span class="leg">Peça com ' + EN.diasUteisMinimos + ' dias úteis ›</span></button>' +
-      (festasAtivo() ? '<button type="button" class="caminho verde" data-acao="rolar" data-alvo="festas" data-caminho="natal"><span class="eb">Festas de fim de ano</span><b>Ceia, combos e bolos</b><span class="leg">Retirada 23, 24, 30 e 31/12 ›</span></button>' : '') + '</div>';
-
+    h += destaques() + categorias();
     var u = ultimoPedido();
     if (u && Date.now() - u.em < 7 * 864e5) h += '<div class="ultimo"><div style="flex:1;min-width:0"><p class="eb">Seu último pedido</p><p style="font-weight:800;margin-top:2px">' + esc(u.resumo) + '</p></div><button type="button" class="btns" data-acao="ir" data-h="#confirmado">Ver</button></div>';
 
-    // Encomendas
-    h += '<section class="sec" id="kits" data-area="encomenda"><div class="deusa"><img src="img/enc/deusa.webp" alt="A Deusa decorando um bolo" width="64" height="64" loading="lazy"><p class="leg">Tudo feito à mão pela Deusa, na Várzea.</p></div>' +
-      '<p class="eb" style="margin-top:18px">Para sua festa</p><h2 class="st"><b>Kits</b> festa<span class="pt">.</span></h2><p class="lead">Bolo, salgados e doces. Você escolhe sabores e decoração.</p><div class="lista" style="margin-top:8px">';
-    EN.kits.forEach(function (k) {
-      h += '<div class="row"><div class="pessoas" aria-hidden="true"><b>' + k.pessoas + '</b><span>pessoas</span></div><div style="flex:1;min-width:0">' +
-        (k.selo ? '<p class="eb selo">' + esc(k.selo) + '</p>' : '') +
-        '<p class="nm-row">Kit ' + esc(k.nome) + '</p><p class="leg">' + kgTxt(k.kg) + ' de bolo, ' + k.sal + ' salgados e ' + k.doc + ' doces</p><p class="vl-row">' + brlCurto(k.preco) + '</p></div>' +
-        '<button type="button" class="btns" data-acao="folha" data-tipo="kit" data-id="' + k.id + '" aria-label="Montar Kit ' + esc(k.nome) + '">Montar</button></div>';
-    });
-    h += '</div></section>';
+    var mais = [cardKit(byId(EN.kits, 'classico')), cBolo(byId(EN.bolos, 'alpino')), cUnid(byId(EN.salgados, 'coxinha'), 'sal', 'encomenda'), cUnid(byId(EN.doces, 'brigadeiro'), 'doc', 'encomenda'), cBolo(byId(EN.bolos, 'red_velvet'))];
+    if (festasAtivo()) mais.splice(1, 0, cCombo(byId(FE.combos, 'familia')));
+    h += fileira('Mais pedidos', '', mais, '', 'encomenda');
 
-    h += '<section class="sec alt" id="bolos" data-area="encomenda"><p class="eb">Feitos sob encomenda</p><h2 class="st"><b>Bolos</b><span class="pt">.</span></h2><p class="lead">Em chantininho, de ' + kgTxt(EN.boloKg.min) + ' a ' + kgTxt(EN.boloKg.max) + '. Troca de cor dentro da paleta sem custo.</p><div class="grid">';
-    EN.bolos.forEach(function (b) {
-      h += '<button type="button" class="card" data-acao="folha" data-tipo="bolo" data-id="' + b.id + '"><img class="ft" src="img/enc/' + b.id + '.webp" alt="" loading="lazy" decoding="async">' +
-        (b.selo ? '<p class="eb selo" style="margin-top:8px">' + esc(b.selo) + '</p>' : '') + '<p class="nm">' + esc(b.nome) + '</p><p class="vl">' + brlCurto(b.kg) + ' <span class="leg">o kg</span></p><span class="add">Escolher</span></button>';
-    });
-    h += '</div></section>';
-
-    h += '<section class="sec" id="salgados" data-area="encomenda"><p class="eb">Avulsos</p><h2 class="st"><b>Salgados</b> e doces<span class="pt">.</span></h2><p class="lead">Mínimo de ' + EN.minPorSabor + ' unidades por sabor, de ' + EN.passo + ' em ' + EN.passo + '.</p>' +
-      gradeUnid('sal', 'encomenda') + '<h3 class="sub-sec">Doces</h3>' + gradeUnid('doc', 'encomenda') + '</section>';
-
-    // Festas
     if (festasAtivo()) {
-      h += '<section class="sec festas" id="festas" data-area="festas"><p class="eb">Festas de fim de ano</p><h2 class="st">Sua <b>ceia</b> pronta<span class="pt">.</span></h2>' +
-        '<p class="lead">Para o Natal e para a virada. Retirada ' + FE.datas.map(function (d) { return d.iso.slice(8); }).join(', ').replace(/, (\d+)$/, ' e $1') + '/12, com hora marcada.</p>' +
-        '<h3 class="sub-sec">Combos</h3><div class="carrossel">';
-      FE.combos.forEach(function (p) {
-        h += '<button type="button" class="card" data-acao="folha" data-tipo="combo" data-id="' + p.id + '"><img class="ft" src="img/festas/' + p.id + '.webp" alt="" loading="lazy" decoding="async">' +
-          (p.selo ? '<p class="eb selo" style="margin-top:8px">' + esc(p.selo) + '</p>' : '') + '<p class="nm">Combo ' + esc(p.nome) + '</p><p class="leg">Até ' + p.pessoas + ' pessoas</p><p class="vl">' + brlCurto(p.preco) + '</p><span class="add">Adicionar</span></button>';
-      });
-      h += '</div>';
-      FE.avulsos.forEach(function (g) {
-        h += '<h3 class="sub-sec">' + esc(g.secao) + '</h3><div class="grid">';
-        g.itens.forEach(function (it) {
-          h += '<button type="button" class="card" data-acao="folha" data-tipo="avulso" data-id="' + it.id + '"><img class="ft" src="img/festas/' + it.id + '.webp" alt="" loading="lazy" decoding="async"><p class="nm">' + esc(it.nome) + '</p><p class="vl">a partir de ' + brlCurto(it.tam[0][1]) + '</p><span class="add">Escolher</span></button>';
-        });
-        h += '</div>';
-      });
-      h += '<h3 class="sub-sec">Bolos de festa</h3><button type="button" class="linha-bolo" data-acao="folha" data-tipo="bolofesta" data-id="festa"><img src="img/festas/modelo_pinheirinhos.webp" alt="" width="72" height="72" loading="lazy"><span style="flex:1"><b>Monte seu bolo de festa</b><span class="leg">11 sabores, 6 modelos para a ceia e a virada. De ' + brlCurto(75) + ' a ' + brlCurto(FE.boloPistache.kg) + ' o kg.</span></span><span class="btns">Montar</span></button>';
-      h += '<h3 class="sub-sec">Salgados</h3>' + gradeUnid('sal', 'festas') + '<h3 class="sub-sec">Doces</h3>' + gradeUnid('doc', 'festas') + '</section>';
+      h += '<section class="faixa-festas" data-area="festas">' + fileira('Festas de fim de ano', 'Retirada 23, 24, 30 e 31/12, com hora marcada', FE.combos.map(cCombo).concat(['empadao_frango', 'empadao_camarao', 'salpicao', 'pave_pistache'].map(function (id) { return cAvulso(avulso(id)); })), '#cat/festas') + '</section>';
     }
+    h += fileira('Kits festa', 'Você escolhe sabores e decoração', EN.kits.map(cardKit), '#cat/kits');
+    h += fileira('Bolos', 'Em chantininho, de ' + kgTxt(EN.boloKg.min) + ' a ' + kgTxt(EN.boloKg.max), EN.bolos.map(function (b) { return cBolo(b); }), '#cat/bolos');
+    h += fileira('Salgados', 'Mínimo de ' + EN.minPorSabor + ' por sabor', EN.salgados.map(function (p) { return cUnid(p, 'sal', 'encomenda', true); }), '#cat/salgados');
+    h += fileira('Doces', 'Mínimo de ' + EN.minPorSabor + ' por sabor', EN.doces.map(function (p) { return cUnid(p, 'doc', 'encomenda', true); }), '#cat/doces');
 
-    h += secRetirada();
-    h += rodape();
-    return h;
+    return h + rodape();
   }
 
-  function gradeUnid(g, tipo) {
-    var l = g === 'sal' ? EN.salgados : EN.doces, h = '<div class="grid g3">';
-    l.forEach(function (p) {
-      h += '<button type="button" class="card" data-acao="folha" data-tipo="unid" data-g="' + g + '" data-carrinho="' + tipo + '" data-id="' + p.id + '"><img class="ft" src="img/enc/' + p.id + '.webp" alt="" loading="lazy" decoding="async"><p class="nm sm">' + esc(p.nome) + '</p><p class="leg">' + brl(p.preco) + ' a unidade</p><span class="add">Adicionar</span></button>';
-    });
+  /* ---------- telas de categoria ---------- */
+  function telaCategoria(id) {
+    var c = byId(CATS, id) || CATS[1], h = '<div class="cat-top"><button type="button" class="voltar-c" data-acao="voltar" aria-label="Voltar">‹</button><h1 class="tt" style="margin:0"><b>' + esc(c.nome) + '</b><span class="pt">.</span></h1></div>';
+    h += '<nav class="chips-cat" aria-label="Categorias">' + catsAtivas().map(function (x) { return '<button type="button" class="chip-c" data-acao="ir" data-h="' + x.h + '" aria-current="' + (x.id === id) + '">' + x.nome + '</button>'; }).join('') + '</nav><div class="tela">';
+    if (id === 'kits') {
+      h += '<p class="lead">Bolo, salgados e doces. Você escolhe sabores e decoração. Peça com ' + EN.diasUteisMinimos + ' dias úteis.</p><div class="grade">' + EN.kits.map(cardKit).join('') + '</div>';
+    } else if (id === 'bolos') {
+      h += '<p class="lead">Em chantininho, de ' + kgTxt(EN.boloKg.min) + ' a ' + kgTxt(EN.boloKg.max) + '. Troca de cor dentro da paleta sem custo.</p><div class="grade">' + EN.bolos.map(function (b) { return cBolo(b); }).join('') + '</div>';
+    } else if (id === 'salgados' || id === 'doces') {
+      var l = id === 'salgados' ? EN.salgados : EN.doces;
+      h += '<p class="lead">Mínimo de ' + EN.minPorSabor + ' unidades por sabor, de ' + EN.passo + ' em ' + EN.passo + '.</p><div class="grade g3">' + l.map(function (p) { return cUnid(p, id === 'salgados' ? 'sal' : 'doc', 'encomenda', true); }).join('') + '</div>';
+    } else if (id === 'festas') {
+      h += '<p class="lead">Para o Natal e para a virada. Retirada 23, 24, 30 e 31/12, com hora marcada.</p>';
+      h += '<h2 class="sub-sec">Combos</h2><div class="grade">' + FE.combos.map(cCombo).join('') + '</div>';
+      FE.avulsos.forEach(function (g) { h += '<h2 class="sub-sec">' + esc(g.secao) + '</h2><div class="grade">' + g.itens.map(cAvulso).join('') + '</div>'; });
+      h += '<h2 class="sub-sec">Bolos de festa</h2><button type="button" class="linha-bolo" data-acao="folha" data-tipo="bolofesta" data-id="festa"><img src="img/festas-modelo_pinheirinhos.webp" alt="" width="72" height="72" loading="lazy"><span style="flex:1"><b>Monte seu bolo de festa</b><span class="leg">11 sabores e 6 modelos para a ceia e a virada.</span></span><span class="pmais solto" aria-hidden="true">' + icMais() + '</span></button>';
+      h += '<h2 class="sub-sec">Salgados</h2><div class="grade g3">' + EN.salgados.map(function (p) { return cUnid(p, 'sal', 'festas', true); }).join('') + '</div>';
+      h += '<h2 class="sub-sec">Doces</h2><div class="grade g3">' + EN.doces.map(function (p) { return cUnid(p, 'doc', 'festas', true); }).join('') + '</div>';
+    }
     return h + '</div>';
+  }
+
+  function telaRetirada() {
+    return '<div class="cat-top"><button type="button" class="voltar-c" data-acao="voltar" aria-label="Voltar">‹</button><h1 class="tt" style="margin:0"><b>Onde</b> retirar<span class="pt">.</span></h1></div><div class="tela">' +
+      '<p class="lead">Kits, bolos, salgados, doces e pedidos de festas são retirados em ' + esc(CF.endereco) + ', perto do Instituto Ricardo Brennand.</p>' +
+      '<a class="mapa-link" href="img/mapa-docuras.png" target="_blank" rel="noopener" aria-label="Abrir o mapa em tamanho grande">' + mapaSVG() + '</a><p class="leg" style="margin-top:6px">Toque no mapa para ampliar.</p>' +
+      '<a class="btns" style="margin-top:12px" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(CF.endereco) + '" target="_blank" rel="noopener" data-mapa="1">Abrir no Google Maps</a>' +
+      '<div class="horas"><p><b>Encomendas</b></p><p>Segunda a sexta, das 8h às 18h</p><p>Sábado, das 8h às 16h</p><p>Domingo, das 8h às 12h</p></div>' +
+      '<p class="leg" style="margin-top:10px">Não fazemos entrega. Se preferir, embalamos com cuidado e colocamos no carro de aplicativo pedido e pago por você.</p></div>';
+  }
+
+  function navInferior(atual) {
+    var n = st.carrinho ? st.carrinho.itens.length : 0;
+    var it = [['', 'Início', '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'],
+      ['#almoco', 'Almoço', '<path d="M4 13h16a8 8 0 0 1-16 0zM12 5v3M8 6v2M16 6v2"/>'],
+      ['#cat/kits', 'Encomendas', '<path d="M4 10h16v10H4zM2 7h20v3H2zM12 7v13M12 7c-2-4-6-4-6-1 0 2 4 1 6 1 2 0 6 1 6-1 0-3-4-3-6 1"/>']];
+    if (festasAtivo()) it.push(['#cat/festas', 'Festas', '<path d="M12 3l3 6 6 .5-4.5 4 1.5 6.5-6-3.5-6 3.5 1.5-6.5L3 9.5 9 9z"/>']);
+    it.push(['#pedido', 'Pedido', '<path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/>']);
+    var h = '';
+    if (n && atual !== '#pedido') h += '<button type="button" class="flut" data-acao="ver-pedido"><span>' + n + (n > 1 ? ' itens' : ' item') + ' · ' + (st.carrinho.tipo === 'festas' ? 'festas' : 'encomenda') + '</span><b>Ver pedido · ' + brl(totalCarrinho()) + '</b></button>';
+    return h + '<nav class="nav-inf" aria-label="Navegação"><div class="in">' + it.map(function (x) {
+      var on = x[0] === atual || (x[0] === '#cat/kits' && /^#cat\/(kits|bolos|salgados|doces)$/.test(atual));
+      return '<button type="button" class="ni' + (on ? ' on' : '') + '" data-acao="' + (x[0] === '#pedido' ? 'ver-pedido' : 'ir') + '" data-h="' + x[0] + '"' + (on ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + x[2] + '</svg><span>' + x[1] + '</span>' + (x[0] === '#pedido' && n ? '<i class="badge">' + n + '</i>' : '') + '</button>';
+    }).join('') + '</div></nav>';
   }
 
   function mapaSVG() {
     return "<svg class=\"mapa\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1052 703\" role=\"img\" aria-label=\"Mapa ilustrativo da Várzea, Recife: Doçuras da Deusa na Rua Barão de Mamoré, 327, perto da Av. Prof. Luiz Freire. Instituto Ricardo Brennand a oeste, IFPE a sudeste e UFPE ao norte e a leste.\" font-family=\"Raleway, Arial, sans-serif\"><defs><filter id=\"sombra\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"160%\"><feDropShadow dx=\"0\" dy=\"4\" stdDeviation=\"6\" flood-color=\"#3A2220\" flood-opacity=\".14\"/></filter><clipPath id=\"cantos\"><rect width=\"1052\" height=\"703\" rx=\"36\"/></clipPath></defs><g clip-path=\"url(#cantos)\"><!-- fundo --><rect width=\"1052\" height=\"703\" fill=\"#FFF7FA\"/><!-- mata e área verde a oeste (Brennand e Vila Militar) --><path d=\"M0 40 C60 60 120 120 150 210 C175 290 185 360 230 420 C280 490 300 560 330 703 L0 703 Z\" fill=\"#E3F1E7\"/><path d=\"M330 703 C360 640 420 600 520 590 C600 585 640 640 660 703 Z\" fill=\"#E3F1E7\"/><path d=\"M40 40 C110 60 180 120 215 210 L205 330 C180 300 150 240 120 170 C95 110 65 70 40 40 Z\" fill=\"#F6EEDF\"/><!-- campus da UFPE --><path d=\"M430 0 L1000 0 C985 120 985 260 990 420 L840 515 C760 490 690 468 600 440 C520 418 450 398 410 386 L440 250 L470 120 Z\" fill=\"#E4F4FA\"/><rect x=\"928\" y=\"288\" width=\"40\" height=\"40\" rx=\"6\" fill=\"#CFEBD7\"/><rect x=\"928\" y=\"346\" width=\"40\" height=\"40\" rx=\"6\" fill=\"#CFEBD7\"/><rect x=\"826\" y=\"352\" width=\"12\" height=\"26\" rx=\"3\" fill=\"#B9E3F2\"/><rect x=\"812\" y=\"520\" width=\"24\" height=\"32\" rx=\"4\" fill=\"#B9E3F2\"/><!-- riachos do campus --><path d=\"M440 160 C480 140 520 130 580 126\" fill=\"none\" stroke=\"#9FD8EC\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M592 140 C650 160 700 185 760 192 C785 192 782 150 778 0\" fill=\"none\" stroke=\"#9FD8EC\" stroke-width=\"5\" stroke-linecap=\"round\"/><!-- IFPE --><path d=\"M610 470 L700 500 L700 610 L610 640 Z\" fill=\"#EEE6F5\"/><!-- ruas do bairro (malha) --><g fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"9\" stroke-linecap=\"round\"><path d=\"M240 215 L420 240\"/><path d=\"M245 250 L425 270\"/><path d=\"M250 285 L430 300\"/><path d=\"M262 200 L280 340\"/><path d=\"M300 205 L315 350\"/><path d=\"M338 210 L350 360\"/><path d=\"M375 215 L385 370\"/><path d=\"M285 420 L360 380\"/><path d=\"M290 455 L400 420\"/><path d=\"M300 490 L430 470\"/><path d=\"M330 520 L480 520\"/><path d=\"M300 395 L290 700\"/><path d=\"M360 440 L370 580\"/><path d=\"M430 470 L445 560\"/><path d=\"M500 440 L520 520\"/><path d=\"M560 455 L580 540\"/><path d=\"M590 500 L660 520\"/><path d=\"M840 420 L980 420\"/><path d=\"M850 470 L970 470\"/><path d=\"M900 520 L950 650\"/><path d=\"M600 200 L760 230\"/><path d=\"M640 260 L640 420\"/><path d=\"M700 330 L900 330\"/><path d=\"M250 70 L420 140\"/><path d=\"M270 120 L290 175\"/><path d=\"M330 120 L350 175\"/></g><g fill=\"none\" stroke=\"#F0D3DE\" stroke-width=\"2\"><path d=\"M240 215 L420 240\"/><path d=\"M245 250 L425 270\"/><path d=\"M250 285 L430 300\"/><path d=\"M262 200 L280 340\"/><path d=\"M300 205 L315 350\"/><path d=\"M338 210 L350 360\"/><path d=\"M375 215 L385 370\"/><path d=\"M285 420 L360 380\"/><path d=\"M290 455 L400 420\"/><path d=\"M300 490 L430 470\"/><path d=\"M330 520 L480 520\"/><path d=\"M300 395 L290 700\"/><path d=\"M360 440 L370 580\"/><path d=\"M430 470 L445 560\"/><path d=\"M500 440 L520 520\"/><path d=\"M560 455 L580 540\"/><path d=\"M590 500 L660 520\"/><path d=\"M840 420 L980 420\"/><path d=\"M850 470 L970 470\"/><path d=\"M900 520 L950 650\"/><path d=\"M600 200 L760 230\"/><path d=\"M640 260 L640 420\"/><path d=\"M700 330 L900 330\"/><path d=\"M250 70 L420 140\"/><path d=\"M270 120 L290 175\"/><path d=\"M330 120 L350 175\"/></g><!-- vias principais --><g fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><!-- estrada diagonal a oeste --><path d=\"M200 328 L95 703\" stroke=\"#FFFFFF\" stroke-width=\"10\"/><path d=\"M200 328 L95 703\" stroke=\"#EBD2DB\" stroke-width=\"2\"/><!-- R. Mário Campelo --><path d=\"M205 0 C212 120 222 230 232 325 C245 420 270 520 300 703\" stroke=\"#FFFFFF\" stroke-width=\"16\"/><path d=\"M205 0 C212 120 222 230 232 325 C245 420 270 520 300 703\" stroke=\"#EBC3D2\" stroke-width=\"3\"/><!-- R. Acadêmico Hélio Ramos --><path d=\"M492 95 C470 190 440 290 405 380\" stroke=\"#FFFFFF\" stroke-width=\"14\"/><path d=\"M492 95 C470 190 440 290 405 380\" stroke=\"#EBC3D2\" stroke-width=\"3\"/><!-- R. João Francisco Lisboa (topo) --><path d=\"M230 60 L430 150\" stroke=\"#FFFFFF\" stroke-width=\"12\"/><!-- avenida do campus (Av. dos Reitores) --><path d=\"M590 80 C700 95 820 110 990 125\" stroke=\"#FFFFFF\" stroke-width=\"16\"/><path d=\"M590 80 C700 95 820 110 990 125\" stroke=\"#CDE6D3\" stroke-width=\"5\"/><!-- Av. Jorn. Aníbal Fernandes --><path d=\"M875 140 C840 200 800 260 760 320\" stroke=\"#FFFFFF\" stroke-width=\"12\"/><!-- Av. Prof. Luiz Freire --><path d=\"M198 328 C300 350 420 385 560 425 C700 465 850 515 1052 580\" stroke=\"#FFFFFF\" stroke-width=\"26\"/><path d=\"M198 328 C300 350 420 385 560 425 C700 465 850 515 1052 580\" stroke=\"#E7B6C8\" stroke-width=\"6\"/><!-- BR-101 --><path d=\"M1032 0 C1000 120 988 230 992 330 C996 450 1010 560 1040 703\" stroke=\"#C7D3DC\" stroke-width=\"30\"/><path d=\"M1032 0 C1000 120 988 230 992 330 C996 450 1010 560 1040 703\" stroke=\"#E9EEF2\" stroke-width=\"4\" stroke-dasharray=\"14 12\"/></g><!-- rotatória --><circle cx=\"198\" cy=\"328\" r=\"22\" fill=\"#FFF7FA\" stroke=\"#FFFFFF\" stroke-width=\"12\"/><circle cx=\"198\" cy=\"328\" r=\"22\" fill=\"none\" stroke=\"#EBC3D2\" stroke-width=\"3\"/><!-- nomes das ruas --><g font-weight=\"700\" fill=\"#A07F89\"><text x=\"585\" y=\"426\" font-size=\"17\" transform=\"rotate(16 585 426)\">Av. Prof. Luiz Freire</text><text x=\"860\" y=\"545\" font-size=\"17\" transform=\"rotate(18 860 545)\">Av. Prof. Luiz Freire</text><text x=\"186\" y=\"40\" font-size=\"15\" transform=\"rotate(86 186 40)\">R. Mário Campelo</text><text x=\"438\" y=\"330\" font-size=\"14\" transform=\"rotate(-70 438 330)\">R. Acad. Hélio Ramos</text><text x=\"252\" y=\"58\" font-size=\"13\" transform=\"rotate(24 252 58)\">R. João Francisco Lisboa</text><text x=\"748\" y=\"326\" font-size=\"13\" transform=\"rotate(-56 748 326)\">Av. Aníbal Fernandes</text></g><g transform=\"translate(958 302)\"><rect x=\"-22\" y=\"-14\" width=\"44\" height=\"28\" rx=\"8\" fill=\"#7E8E99\"/><text y=\"6\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"800\" fill=\"#FFFFFF\">101</text></g><!-- áreas --><text x=\"690\" y=\"70\" font-size=\"15\" font-weight=\"800\" letter-spacing=\"3\" fill=\"#6E9FB5\">CIDADE UNIVERSITÁRIA</text><text x=\"300\" y=\"640\" font-size=\"20\" font-weight=\"800\" letter-spacing=\"6\" fill=\"#D2B3BE\">VÁRZEA</text><!-- UFPE: CAC, CIn e Reitoria --><g font-weight=\"800\" fill=\"#2C6E8F\"><g transform=\"translate(560 32)\"><circle r=\"16\" fill=\"#FFFFFF\" stroke=\"#BFE3F2\" stroke-width=\"3\"/><path d=\"M-8 -1 L0 -6 L8 -1 L0 4 Z M-5 1 V5 C-2 7 2 7 5 5 V1\" fill=\"#2C6E8F\"/></g><text x=\"586\" y=\"30\" font-size=\"14\">CAC · UFPE</text><text x=\"586\" y=\"46\" font-size=\"11\" font-weight=\"700\" fill=\"#5C93AC\">Centro de Artes e Comunicação</text><g transform=\"translate(700 300)\"><circle r=\"16\" fill=\"#FFFFFF\" stroke=\"#BFE3F2\" stroke-width=\"3\"/><path d=\"M-8 -1 L0 -6 L8 -1 L0 4 Z M-5 1 V5 C-2 7 2 7 5 5 V1\" fill=\"#2C6E8F\"/></g><text x=\"610\" y=\"270\" font-size=\"14\">CIn · UFPE</text><text x=\"610\" y=\"286\" font-size=\"11\" font-weight=\"700\" fill=\"#5C93AC\">Centro de Informática</text></g><g filter=\"url(#sombra)\"><rect x=\"826\" y=\"150\" width=\"138\" height=\"62\" rx=\"18\" fill=\"#FFFFFF\"/></g><g transform=\"translate(856 181)\"><circle r=\"18\" fill=\"#2C6E8F\"/><path d=\"M-9 6 H9 M-7 6 V-3 M-2.5 6 V-3 M2.5 6 V-3 M7 6 V-3 M-10 -4 L0 -11 L10 -4 Z\" stroke=\"#FFFFFF\" stroke-width=\"2.2\" fill=\"none\" stroke-linejoin=\"round\"/></g><text x=\"882\" y=\"177\" font-size=\"15\" font-weight=\"800\" fill=\"#2C6E8F\">Reitoria</text><text x=\"882\" y=\"195\" font-size=\"12\" font-weight=\"700\" fill=\"#5C93AC\">UFPE</text><!-- IFPE --><g filter=\"url(#sombra)\"><rect x=\"612\" y=\"540\" width=\"146\" height=\"56\" rx=\"18\" fill=\"#FFFFFF\"/></g><g transform=\"translate(640 568)\"><circle r=\"16\" fill=\"#6B4E8A\"/><path d=\"M-8 -1 L0 -6 L8 -1 L0 4 Z M-5 1 V5 C-2 7 2 7 5 5 V1\" fill=\"#FFFFFF\"/></g><text x=\"664\" y=\"564\" font-size=\"15\" font-weight=\"800\" fill=\"#6B4E8A\">IFPE</text><text x=\"664\" y=\"582\" font-size=\"11\" font-weight=\"700\" fill=\"#8C73A8\">Campus Recife</text><!-- Instituto Ricardo Brennand --><g filter=\"url(#sombra)\"><rect x=\"36\" y=\"498\" width=\"196\" height=\"64\" rx=\"18\" fill=\"#FFFFFF\"/></g><g transform=\"translate(66 530)\"><circle r=\"18\" fill=\"#1F7A44\"/><path d=\"M-9 8 H9 M-7 8 V-2 M7 8 V-2 M-7 -2 H7 M-4 -2 V-8 H4 V-2 M-1 -8 V-12 H3\" stroke=\"#FFFFFF\" stroke-width=\"2.2\" fill=\"none\" stroke-linejoin=\"round\"/></g><text x=\"92\" y=\"525\" font-size=\"14\" font-weight=\"800\" fill=\"#1F7A44\">Instituto Ricardo</text><text x=\"92\" y=\"543\" font-size=\"14\" font-weight=\"800\" fill=\"#1F7A44\">Brennand</text><text x=\"196\" y=\"600\" font-size=\"11\" font-weight=\"700\" fill=\"#5E9C74\" text-anchor=\"middle\">Vila Militar</text><!-- Doçuras da Deusa --><circle cx=\"303\" cy=\"405\" r=\"34\" fill=\"#D92B68\" opacity=\".14\"/><g transform=\"translate(281 342)\"><path d=\"M22 0C9.8 0 0 9.6 0 21.6 0 37.8 22 60 22 60s22-22.2 22-38.4C44 9.6 34.2 0 22 0z\" fill=\"#D92B68\"/><circle cx=\"22\" cy=\"21.4\" r=\"8.5\" fill=\"#FFFFFF\"/></g><g filter=\"url(#sombra)\"><rect x=\"330\" y=\"426\" width=\"232\" height=\"66\" rx=\"20\" fill=\"#FFFFFF\"/></g><text x=\"350\" y=\"455\" font-size=\"18\" font-weight=\"400\" fill=\"#3A2220\">Doçuras da <tspan font-weight=\"800\">Deusa</tspan></text><text x=\"350\" y=\"477\" font-size=\"13\" font-weight=\"700\" fill=\"#7A5E58\">R. Barão de Mamoré, 327</text><!-- norte --><g transform=\"translate(60 640)\"><circle r=\"24\" fill=\"#FFFFFF\" stroke=\"#F0D3DE\" stroke-width=\"2\"/><path d=\"M0 -15 L6 4 L0 0 L-6 4 Z\" fill=\"#D92B68\"/><text y=\"17\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"800\" fill=\"#3A2220\">N</text></g><text x=\"1028\" y=\"688\" text-anchor=\"end\" font-size=\"11\" font-weight=\"700\" fill=\"#A07F89\">Mapa ilustrativo, fora de escala</text></g></svg>";
   }
-  function secRetirada() {
-    return '<section class="sec alt" id="retirada"><p class="eb">Onde retirar</p><h2 class="st"><b>Retirada</b> na Várzea<span class="pt">.</span></h2>' +
-      '<p class="lead">Almoço, kits, bolos e festas são retirados em ' + esc(CF.endereco) + ', perto do Instituto Ricardo Brennand.</p>' + '<a class="mapa-link" href="img/mapa-docuras.png" target="_blank" rel="noopener" aria-label="Abrir o mapa em tamanho grande">' + mapaSVG() + '</a>' +
-      '<p class="leg" style="margin-top:6px">Toque no mapa para ampliar.</p>' +
-      '<a class="btns" style="margin-top:12px" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(CF.endereco) + '" target="_blank" rel="noopener" data-mapa="1">Abrir no Google Maps</a>' +
-      '<div class="horas"><p><b>Encomendas</b></p><p>Segunda a sexta, das 8h às 18h</p><p>Sábado, das 8h às 16h</p><p>Domingo, das 8h às 12h</p></div>' +
-      '<p class="leg" style="margin-top:10px">Não fazemos entrega. Se preferir, embalamos com cuidado e colocamos no carro de aplicativo pedido e pago por você.</p></section>';
-  }
-
   function rodape() {
-    var h = '<footer><p class="assin" style="color:var(--choc)">Doçuras da <b>Deusa</b></p><p>Carinho que vira sabor.</p>' +
-      '<p>' + esc(CF.endereco) + '</p>' +
+    var h = '<button type="button" class="ret-card" data-acao="ir" data-h="#retirada"><span class="rc-mapa">' + mapaSVG() + '</span><span class="rc-txt"><span class="eb">Retirada de encomendas e festas</span><b>' + esc(CF.endereco) + '</b><span class="leg">Perto do Instituto Ricardo Brennand · ver horários ›</span></span></button>' +
+      '<footer><p class="assin" style="color:var(--choc)">Doçuras da <b>Deusa</b></p><p>Carinho que vira sabor.</p>' +
+      '<p>Retirada de encomendas e festas: ' + esc(CF.endereco) + '</p>' +
       '<p><a href="https://wa.me/' + CF.whatsapp + '" target="_blank" rel="noopener" data-zap="rodape">WhatsApp ' + CF.whatsappTexto + '</a> · <a href="https://instagram.com/' + CF.instagram + '" target="_blank" rel="noopener">@' + CF.instagram + '</a></p>' +
       '<p><a href="privacidade.html">Privacidade e seus dados</a></p><p style="margin-top:10px;font-size:12px">Imagens ilustrativas.</p>';
     if (CF.modoTeste) {
@@ -260,7 +295,7 @@
     h += '<p class="status on">● Aberto até ' + esc(AL.limite_hora || '11h') + '</p></div>';
     h += '<div class="cab-prato">' + (img ? '<img class="mini" src="' + esc(img) + '" alt="" width="76" height="76">' : '') +
       '<div style="flex:1;min-width:0"><p class="eb">Almoço de ' + esc(AL.dia_txt || 'hoje') + '</p><h1 class="tt"><b>Monte</b> seu prato<span class="pt">.</span></h1></div></div>';
-    h += '<p class="lead">Reserve até ' + esc(AL.limite_hora || '11h') + '. Retirada ' + esc(AL.retirada || '') + ', na Rua Barão de Mamoré, 327.</p>';
+    h += '<p class="lead">Reserve até ' + esc(AL.limite_hora || '11h') + (AL.retirada ? '. Retirada ' + esc(AL.retirada) : '') + '.</p>';
     h += '<p class="num" style="margin-top:12px">' + brlCurto(precoPrato()) + ' <span class="un">tamanho único</span></p>';
 
     h += '<h2 class="bloco">Proteína do dia</h2><div class="op fixo"><span class="ck on" aria-hidden="true"></span><span>' + esc(AL.proteina || '') + '</span></div>';
@@ -316,7 +351,7 @@
       h += '<button type="button" class="btnp" style="margin-top:12px" data-acao="copiar-pix">Copiar Pix copia e cola</button>';
       h += '<a class="btnp verde" style="margin-top:10px" href="https://wa.me/' + CF.whatsapp + '?text=' + encodeURIComponent(msgP) + '" target="_blank" rel="noopener" data-zap="almoco_comprovante">Mandar o comprovante no WhatsApp</a>';
     }
-    h += '<div class="aviso" style="margin-top:18px"><b>' + esc(linhasAlmoco()) + '</b><br>Total ' + brl(F.valor) + '. Retirada ' + esc(AL.retirada || '') + ', ' + esc(CF.endereco) + '.</div>';
+    h += '<div class="aviso" style="margin-top:18px"><b>' + esc(linhasAlmoco()) + '</b><br>Total ' + brl(F.valor) + (AL.retirada ? '. Retirada ' + esc(AL.retirada) : '') + '.</div>';
     if (F.teste) h += '<p class="leg" style="margin-top:10px">Modo de teste: esta reserva não foi gravada na planilha.</p>';
     return h + '<button type="button" class="btns largo" style="margin-top:12px" data-acao="nova-reserva">Reservar outro prato</button></div>';
   }
@@ -348,7 +383,7 @@
   function modValido(S) { return !!S && (S.id === 'foto' || !S.custom || S.cores.every(function (c, i) { return c !== 'outra' || (S.outras[i] || '').trim().length > 1; })); }
   function modHTML(S) {
     var sel = S ? S.id : null, h = '<div class="mods">';
-    EN.modelos.forEach(function (m) { h += '<button type="button" class="mod" aria-pressed="' + (sel === m.id) + '" data-acao="mod" data-v="' + m.id + '"><img src="img/enc/' + m.id + '.webp" alt="" loading="lazy"><span>' + esc(m.nome) + '</span></button>'; });
+    EN.modelos.forEach(function (m) { h += '<button type="button" class="mod" aria-pressed="' + (sel === m.id) + '" data-acao="mod" data-v="' + m.id + '"><img src="img/enc-' + m.id + '.webp" alt="" loading="lazy"><span>' + esc(m.nome) + '</span></button>'; });
     h += '<button type="button" class="mod" aria-pressed="' + (sel === 'foto') + '" data-acao="mod" data-v="foto"><span class="foto-ref" aria-hidden="true">+</span><span>Tenho uma foto de referência</span></button></div>';
     if (!S) return h;
     if (S.id === 'foto') h += '<p class="aviso">' + esc(EN.notaFoto) + '</p>';
@@ -448,26 +483,26 @@
     if (f.tipo === 'kit') {
       var K = p, mS = maxOp(K.sal, K.opSal), mD = maxOp(K.doc, K.opDoc);
       h += '<h2 class="st" id="folha-t" tabindex="-1"><b>Kit ' + esc(K.nome) + '</b><span class="pt">.</span></h2><p class="lead">Até ' + K.pessoas + ' pessoas · ' + kgTxt(K.kg) + ' de bolo, ' + K.sal + ' salgados e ' + K.doc + ' doces. ' + brl(K.preco) + '</p>';
-      h += '<h3 class="bloco">Sabor do bolo <span>' + (f.bolo ? '1 de 1' : 'escolha 1') + '</span></h3>' + chipsImg(EN.bolos, f.bolo ? [f.bolo] : [], 1, 'kit-bolo', 'img/enc/');
+      h += '<h3 class="bloco">Sabor do bolo <span>' + (f.bolo ? '1 de 1' : 'escolha 1') + '</span></h3>' + chipsImg(EN.bolos, f.bolo ? [f.bolo] : [], 1, 'kit-bolo', 'img/enc-');
       h += '<h3 class="bloco">Decoração <span>' + (f.mod ? 'escolhida' : 'escolha 1') + '</span></h3>' + modHTML(f.mod);
-      h += '<h3 class="bloco">Salgados <span>' + f.sal.length + ' de ' + mS + '</span></h3>' + chipsImg(EN.salgados, f.sal, mS, 'kit-sal', 'img/enc/') + distHTML('sal', EN.salgados, K.sal);
-      h += '<h3 class="bloco">Doces <span>' + f.doc.length + ' de ' + mD + '</span></h3>' + chipsImg(EN.doces, f.doc, mD, 'kit-doc', 'img/enc/') + distHTML('doc', EN.doces, K.doc);
+      h += '<h3 class="bloco">Salgados <span>' + f.sal.length + ' de ' + mS + '</span></h3>' + chipsImg(EN.salgados, f.sal, mS, 'kit-sal', 'img/enc-') + distHTML('sal', EN.salgados, K.sal);
+      h += '<h3 class="bloco">Doces <span>' + f.doc.length + ' de ' + mD + '</span></h3>' + chipsImg(EN.doces, f.doc, mD, 'kit-doc', 'img/enc-') + distHTML('doc', EN.doces, K.doc);
       h += '<label class="campo"><span>Tema, nome ou recado (opcional)</span><textarea data-campo="folha.obs" maxlength="300">' + esc(f.obs) + '</textarea></label>';
     } else if (f.tipo === 'bolo') {
-      h += '<img class="ft" src="img/enc/' + p.id + '.webp" alt=""><h2 class="st" id="folha-t" tabindex="-1" style="margin-top:14px"><b>' + esc(p.nome) + '</b><span class="pt">.</span></h2><p class="lead">' + esc(p.desc) + '</p><p class="leg">' + brlCurto(p.kg) + ' o kg</p>';
+      h += '<img class="ft" src="img/enc-' + p.id + '.webp" alt=""><h2 class="st" id="folha-t" tabindex="-1" style="margin-top:14px"><b>' + esc(p.nome) + '</b><span class="pt">.</span></h2><p class="lead">' + esc(p.desc) + '</p><p class="leg">' + brlCurto(p.kg) + ' o kg</p>';
       h += '<div class="item" style="border:0;margin-top:8px"><div style="flex:1"><p style="font-weight:800">Tamanho</p><p class="leg">Serve cerca de ' + Math.round(f.kg * 10) + ' pessoas</p></div>' + passo('kg', 'kg', f.kg, EN.boloKg.min, EN.boloKg.max, 'peso', kgTxt(f.kg)) + '</div>';
       if (f.kg >= EN.boloKg.max) h += '<p class="leg">Precisa de um bolo maior? Fale com a gente pelo WhatsApp.</p>';
       h += '<h3 class="bloco">Decoração <span>' + (f.mod ? 'escolhida' : 'opcional') + '</span></h3>' + modHTML(f.mod);
       h += '<label class="campo"><span>Recado ou observação (opcional)</span><textarea data-campo="folha.obs" maxlength="300">' + esc(f.obs) + '</textarea></label>';
     } else if (f.tipo === 'unid') {
-      h += '<img class="ft" src="img/enc/' + p.id + '.webp" alt=""><h2 class="st" id="folha-t" tabindex="-1" style="margin-top:14px"><b>' + esc(p.nome) + '</b><span class="pt">.</span></h2><p class="lead">' + brl(p.preco) + ' a unidade. Mínimo de ' + EN.minPorSabor + ', de ' + EN.passo + ' em ' + EN.passo + '.</p>';
+      h += '<img class="ft" src="img/enc-' + p.id + '.webp" alt=""><h2 class="st" id="folha-t" tabindex="-1" style="margin-top:14px"><b>' + esc(p.nome) + '</b><span class="pt">.</span></h2><p class="lead">' + brl(p.preco) + ' a unidade. Mínimo de ' + EN.minPorSabor + ', de ' + EN.passo + ' em ' + EN.passo + '.</p>';
       h += '<div class="item" style="border:0;margin-top:8px"><p style="flex:1;font-weight:800">Unidades</p>' + passo('unid', 'q', f.qtd, EN.minPorSabor, 500, p.nome) + '</div>';
     } else if (f.tipo === 'combo') {
-      h += '<img class="ft" src="img/festas/' + p.id + '.webp" alt=""><h2 class="st" id="folha-t" tabindex="-1" style="margin-top:14px"><b>Combo ' + esc(p.nome) + '</b><span class="pt">.</span></h2><p class="lead">Até ' + p.pessoas + ' pessoas. ' + esc(p.desc) + '.</p>';
+      h += '<img class="ft" src="img/festas-' + p.id + '.webp" alt=""><h2 class="st" id="folha-t" tabindex="-1" style="margin-top:14px"><b>Combo ' + esc(p.nome) + '</b><span class="pt">.</span></h2><p class="lead">Até ' + p.pessoas + ' pessoas. ' + esc(p.desc) + '.</p>';
       if (p.escolha) { h += '<h3 class="bloco">' + esc(p.escolha.rotulo) + '</h3><div class="chips">' + p.escolha.opcoes.map(function (o) { return '<button type="button" class="chip" data-acao="escolha" data-v="' + esc(o) + '" aria-pressed="' + (f.escolha === o) + '">' + esc(o) + '</button>'; }).join('') + '</div>'; }
       h += '<div class="item" style="border:0;margin-top:8px"><p style="flex:1;font-weight:800">Quantidade</p>' + passo('folha', 'q', f.qtd, 1, 10, p.nome) + '</div>';
     } else if (f.tipo === 'avulso') {
-      h += '<img class="ft" src="img/festas/' + p.id + '.webp" alt=""><h2 class="st" id="folha-t" tabindex="-1" style="margin-top:14px"><b>' + esc(p.nome) + '</b><span class="pt">.</span></h2><p class="lead">' + esc(p.desc) + '</p>';
+      h += '<img class="ft" src="img/festas-' + p.id + '.webp" alt=""><h2 class="st" id="folha-t" tabindex="-1" style="margin-top:14px"><b>' + esc(p.nome) + '</b><span class="pt">.</span></h2><p class="lead">' + esc(p.desc) + '</p>';
       h += '<h3 class="bloco">Tamanho</h3><div class="chips">' + p.tam.map(function (t, i) { return '<button type="button" class="chip alto" data-acao="tam" data-v="' + i + '" aria-pressed="' + (f.tam === i) + '">' + esc(t[0]) + '<span class="leg">' + esc(t[2]) + ' · ' + brlCurto(t[1]) + '</span></button>'; }).join('') + '</div>';
       h += '<div class="item" style="border:0;margin-top:8px"><p style="flex:1;font-weight:800">Quantidade</p>' + passo('folha', 'q', f.qtd, 1, 10, p.nome) + '</div>';
     } else if (f.tipo === 'bolofesta') {
@@ -475,7 +510,7 @@
       h += '<h3 class="bloco">Sabor</h3><div class="lista-sab">' + saboresFesta().map(function (s) { return '<button type="button" class="op" data-acao="sabor" data-v="' + s.id + '" aria-pressed="' + (f.sabor === s.id) + '"><span class="ck" aria-hidden="true"></span><span style="flex:1">' + esc(s.nome) + (s.id === 'pistache' ? ' <span class="eb selo">Novo</span>' : '') + '<span class="leg">' + esc(s.desc) + '</span></span><span class="leg">' + brlCurto(s.kg) + '/kg</span></button>'; }).join('') + '</div>';
       h += '<div class="item" style="border:0;margin-top:8px"><div style="flex:1"><p style="font-weight:800">Tamanho</p><p class="leg">Serve cerca de ' + Math.round(f.kg * 10) + ' pessoas</p></div>' + passo('kg', 'kg', f.kg, EN.boloKg.min, EN.boloKg.max, 'peso', kgTxt(f.kg)) + '</div>';
       ['Para a ceia', 'Para a virada'].forEach(function (g) {
-        h += '<h3 class="bloco">' + g + '</h3><div class="mods">' + FE.modelos.filter(function (m) { return m.grupo === g; }).map(function (m) { return '<button type="button" class="mod" aria-pressed="' + (f.modelo === m.id) + '" data-acao="modfesta" data-v="' + m.id + '"><img src="img/festas/modelo_' + m.id + '.webp" alt="" loading="lazy"><span>' + esc(m.nome) + '</span></button>'; }).join('') + '</div>';
+        h += '<h3 class="bloco">' + g + '</h3><div class="mods">' + FE.modelos.filter(function (m) { return m.grupo === g; }).map(function (m) { return '<button type="button" class="mod" aria-pressed="' + (f.modelo === m.id) + '" data-acao="modfesta" data-v="' + m.id + '"><img src="img/festas-modelo_' + m.id + '.webp" alt="" loading="lazy"><span>' + esc(m.nome) + '</span></button>'; }).join('') + '</div>';
       });
     }
 
@@ -540,7 +575,7 @@
     if (c.itens.some(function (i) { return i.topo; })) h += '<p class="aviso">O topo de bolo é orçado à parte. Envie a referência no WhatsApp.</p>';
     h += '<p class="aviso">Para confirmar, a Deusa pede um sinal de 50% (' + brl(tot * EN.sinal) + ') pelo WhatsApp. O restante é pago na retirada, em Pix, cartão ou dinheiro.</p>';
 
-    h += '<h2 class="bloco">Retirada</h2><p class="leg">' + esc(CF.endereco) + '</p>';
+    h += '<h2 class="bloco">Retirada</h2><p class="leg">' + esc(CF.endereco) + ', perto do Instituto Ricardo Brennand.</p>';
     if (festas) {
       h += '<p class="leg" style="margin-top:12px">Dia</p><div class="chips" role="group" aria-label="Dia da retirada">' + FE.datas.map(function (d) { return '<button type="button" class="chip" data-acao="festa-data" data-v="' + d.iso + '" aria-pressed="' + (E.festaData === d.iso) + '">' + d.rotulo + '</button>'; }).join('') + '</div>' + erro('data');
       h += '<p class="leg" style="margin-top:14px">Horário</p><div class="chips" role="group" aria-label="Horário da retirada">' + FE.janelas.map(function (b) { return '<button type="button" class="chip" data-acao="janela" data-v="' + b + '" aria-pressed="' + (E.janela === b) + '">' + b + '</button>'; }).join('') + '</div>' + erro('horario');
@@ -551,7 +586,7 @@
       h += '<label class="campo"><span>Horário' + (E.data ? ' de ' + DIAS[dowIso(E.data)] : '') + '</span><select data-campo="enc.horario"' + (E.data ? '' : ' disabled') + '><option value="">' + (E.data ? 'Escolher' : 'Escolha o dia primeiro') + '</option>' + hrs.map(function (t) { return '<option' + (E.horario === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></label>' + erro('horario');
       h += '<p class="leg" style="margin-top:6px">Segunda a sexta das 8h às 18h, sábado das 8h às 16h e domingo das 8h às 12h. Sujeito à agenda: a Deusa confirma no WhatsApp.</p>';
     }
-    h += '<details class="mapa-mini"><summary>Ver no mapa</summary><a class="mapa-link" href="img/mapa-docuras.png" target="_blank" rel="noopener" aria-label="Abrir o mapa em tamanho grande">' + mapaSVG() + '</a>' + '<a class="btns" style="margin-top:10px" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(CF.endereco) + '" target="_blank" rel="noopener">Abrir no Google Maps</a></details>';
+    h += '<div class="mapa-mini"><a class="mapa-link" href="img/mapa-docuras.png" target="_blank" rel="noopener" aria-label="Abrir o mapa em tamanho grande">' + mapaSVG() + '</a>' + '<a class="btns" style="margin-top:10px" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(CF.endereco) + '" target="_blank" rel="noopener">Abrir no Google Maps</a></div>';
     h += dadosCliente();
     h += '<label class="aceite"><input type="checkbox" data-campo="enc.aceite"' + (E.aceite ? ' checked' : '') + '><span>Li e aceito: ' + esc(EN.politica) + '</span></label>' + erro('aceite');
     h += '<label class="aceite"><input type="checkbox" data-campo="enc.novidades"' + (E.novidades ? ' checked' : '') + '><span>Quero receber novidades e o cardápio da semana no WhatsApp (opcional).</span></label>';
@@ -741,20 +776,22 @@
 
   /* ---------- render ---------- */
   function render() {
-    var h = location.hash, html;
-    if (h === '#almoco') html = telaAlmoco();
-    else if (h === '#pedido') html = telaPedido();
+    var h = location.hash, html, nav = true;
+    if (h === '#almoco') { html = telaAlmoco(); nav = !(st.AL && st.AL.ok && st.AL.aberto) || !!st.almFeito; }
+    else if (h === '#pedido') { html = telaPedido(); nav = !st.carrinho; }
     else if (h === '#confirmado') html = telaConfirmado();
-    else {
-      html = telaLoja();
-      if (st.carrinho && st.carrinho.itens.length) {
-        var n = st.carrinho.itens.length;
-        html += '<div class="barra carrinho"><div class="in"><div><p style="font-size:13px;color:#E9DCD9">' + n + (n > 1 ? ' itens' : ' item') + ' · ' + (st.carrinho.tipo === 'festas' ? 'festas de fim de ano' : 'encomenda') + '</p><p style="font-size:24px;font-weight:800">' + brl(totalCarrinho()) + '</p></div>' +
-          '<button type="button" class="btnp branco" data-acao="ver-pedido">Ver pedido</button></div></div>';
-      }
-    }
-    $app.innerHTML = html + '<div id="toast" class="toast" role="status" aria-live="polite"></div>';
-    if (!h || h === '#') observarAreas();
+    else if (h === '#retirada') html = telaRetirada();
+    else if (/^#cat\//.test(h)) html = telaCategoria(h.slice(5));
+    else html = telaLoja();
+    document.body.classList.toggle('com-nav', nav);
+    $app.innerHTML = html + (nav ? navInferior(h) : '') + '<div id="toast" class="toast" role="status" aria-live="polite"></div>';
+    if (!h || h === '#') { observarAreas(); pontosDestaque(); }
+    else if (/^#cat\//.test(h)) { var cc = document.querySelector('.chip-c[aria-current="true"]'); if (cc) cc.scrollIntoView({ inline: 'center', block: 'nearest' }); }
+  }
+  function pontosDestaque() {
+    var d = document.getElementById('destaques'), p = document.querySelectorAll('.pontos i');
+    if (!d || !p.length) return;
+    d.addEventListener('scroll', function () { var i = Math.round(d.scrollLeft / (d.firstChild.offsetWidth + 12)); p.forEach(function (x, k) { x.classList.toggle('on', k === i); }); }, { passive: true });
   }
   var ultimoHash = location.hash;
   window.addEventListener('hashchange', function () {
@@ -766,10 +803,9 @@
 
   // links antigos: ?almoco abre o almoço; #kits, #bolos, #salgados, #festas e #retirada rolam até a seção
   if (qs.has('almoco') && location.hash !== '#almoco') { history.replaceState(null, '', location.pathname + location.search + '#almoco'); ultimoHash = '#almoco'; }
-  var ancora = /^#(kits|bolos|salgados|festas|retirada)$/.test(location.hash) ? location.hash.slice(1) : null;
-  if (ancora) { history.replaceState(null, '', location.pathname + location.search); ultimoHash = ''; }
+  var mapaAntigo = { '#kits': '#cat/kits', '#bolos': '#cat/bolos', '#salgados': '#cat/salgados', '#festas': '#cat/festas' };
+  if (mapaAntigo[location.hash]) { history.replaceState(null, '', location.pathname + location.search + mapaAntigo[location.hash]); ultimoHash = location.hash; }
   render();
-  if (ancora) setTimeout(function () { var el = document.getElementById(ancora); if (el) el.scrollIntoView(); }, 60);
   track('motor', 'acesso', { retorno: !!S.get('dd_visitou', false) }); S.set('dd_visitou', true);
 
   // almoço do dia vindo da planilha (no teste, ?demo=1 usa um cardápio de exemplo)

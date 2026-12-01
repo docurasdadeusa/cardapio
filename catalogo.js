@@ -26,13 +26,13 @@ window.CATALOGO = {
   almoco: {
     // Foto do prato pela palavra no nome da proteína que vem da planilha.
     fotos: [
-      [/strogonoff|estrogonofe/i, "img/almoco/strogonoff.webp"],
-      [/xadrez/i, "img/almoco/frango-xadrez.webp"],
-      [/acebolad/i, "img/almoco/frango-acebolado.webp"],
-      [/lasanha/i, "img/almoco/lasanha.webp"],
-      [/panqueca/i, "img/almoco/panqueca.webp"],
-      [/frango assado|assado/i, "img/almoco/frango-assado.webp"],
-      [/carne de panela|panela/i, "img/almoco/carne-panela.webp"]
+      [/strogonoff|estrogonofe/i, "img/almoco-strogonoff.webp"],
+      [/xadrez/i, "img/almoco-frango-xadrez.webp"],
+      [/acebolad/i, "img/almoco-frango-acebolado.webp"],
+      [/lasanha/i, "img/almoco-lasanha.webp"],
+      [/panqueca/i, "img/almoco-panqueca.webp"],
+      [/frango assado|assado/i, "img/almoco-frango-assado.webp"],
+      [/carne de panela|panela/i, "img/almoco-carne-panela.webp"]
     ],
     politica: "Cancelamento até as 11h do dia, com devolução total. Depois das 11h o prato já foi separado e não há devolução."
   },
