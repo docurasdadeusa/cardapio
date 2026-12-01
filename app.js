@@ -195,9 +195,28 @@
       (ver ? '<button type="button" class="ver" data-acao="ir" data-h="' + ver + '">Ver tudo ›</button>' : '') + '</div><div class="trilho">' + cards.join('') + '</div></section>';
   }
 
+  function topoDesktop(h) {
+    var n = st.carrinho ? st.carrinho.itens.length : 0;
+    var it = [['', 'Início'], ['#almoco', 'Almoço'], ['#cat/kits', 'Encomendas']];
+    if (festasAtivo()) it.push(['#cat/festas', 'Festas']);
+    it.push(['#retirada', 'Onde retirar']);
+    return '<header class="topd"><div class="in"><button type="button" class="marca-d" data-acao="ir" data-h=""><img src="img/logo-coracao.webp" alt="" width="40" height="38"><span><span class="assin">Doçuras da <b>Deusa</b></span><span class="slogan">Carinho que vira sabor.</span></span></button>' +
+      '<nav class="menu-d" aria-label="Menu">' + it.map(function (x) {
+        var on = x[0] === h || (x[0] === '#cat/kits' && /^#cat\/(kits|bolos|salgados|doces)$/.test(h)) || (x[0] === '' && (!h || h === '#'));
+        return '<button type="button" data-acao="ir" data-h="' + x[0] + '"' + (on ? ' class="on" aria-current="page"' : '') + '>' + x[1] + '</button>';
+      }).join('') + '</nav>' +
+      '<a class="zap-d" href="https://wa.me/' + CF.whatsapp + '" target="_blank" rel="noopener" data-zap="topo_desktop">' + icZap() + '<span>WhatsApp</span></a>' +
+      '<button type="button" class="ped-d" data-acao="ver-pedido"><span>Pedido</span>' + (n ? '<i>' + n + '</i><b>' + brl(totalCarrinho()) + '</b>' : '') + '</button></div></header>';
+  }
+  function faixaDeusa() {
+    return '<section class="faixa-d"><img class="fd-foto" src="img/enc-deusa.webp" alt="A Deusa decorando um bolo"><div class="in"><div class="fd-txt"><p class="eb">Feito à mão</p><p class="fd-t">Cada bolo é decorado pela <b>Deusa</b>.</p>' +
+      '<p class="fd-l">Kits festa, bolos em chantininho, salgados e doces. Retirada na Várzea, perto do Instituto Ricardo Brennand.</p>' +
+      '<div class="fd-btns"><button type="button" class="btnp" data-acao="ir" data-h="#cat/kits">Ver encomendas</button>' + (festasAtivo() ? '<button type="button" class="btns" data-acao="ir" data-h="#cat/festas">Festas de fim de ano</button>' : '') + '</div></div>' +
+      '</div></section>';
+  }
   function telaLoja() {
     var h = topo();
-    h += destaques() + categorias();
+    h += faixaDeusa() + destaques() + categorias();
     var u = ultimoPedido();
     if (u && Date.now() - u.em < 7 * 864e5) h += '<div class="ultimo"><div style="flex:1;min-width:0"><p class="eb">Seu último pedido</p><p style="font-weight:800;margin-top:2px">' + esc(u.resumo) + '</p></div><button type="button" class="btns" data-acao="ir" data-h="#confirmado">Ver</button></div>';
 
@@ -219,7 +238,7 @@
   /* ---------- telas de categoria ---------- */
   function telaCategoria(id) {
     var c = byId(CATS, id) || CATS[1], h = '<div class="cat-top"><button type="button" class="voltar-c" data-acao="voltar" aria-label="Voltar">‹</button><h1 class="tt" style="margin:0"><b>' + esc(c.nome) + '</b><span class="pt">.</span></h1></div>';
-    h += '<nav class="chips-cat" aria-label="Categorias">' + catsAtivas().map(function (x) { return '<button type="button" class="chip-c" data-acao="ir" data-h="' + x.h + '" aria-current="' + (x.id === id) + '">' + x.nome + '</button>'; }).join('') + '</nav><div class="tela">';
+    h += '<nav class="chips-cat" aria-label="Categorias">' + catsAtivas().map(function (x) { return '<button type="button" class="chip-c" data-acao="ir" data-h="' + x.h + '" aria-current="' + (x.id === id) + '">' + x.nome + '</button>'; }).join('') + '</nav><div class="cat-lay"><aside class="side-d" aria-label="Categorias">' + catsAtivas().map(function (x) { return '<button type="button" data-acao="ir" data-h="' + x.h + '"' + (x.id === id ? ' class="on" aria-current="page"' : '') + '><img src="' + x.img + '" alt="">' + x.nome + '</button>'; }).join('') + '</aside><div class="tela">';
     if (id === 'kits') {
       h += '<p class="lead">Bolo, salgados e doces. Você escolhe sabores e decoração. Peça com ' + EN.diasUteisMinimos + ' dias úteis.</p><div class="grade">' + EN.kits.map(cardKit).join('') + '</div>';
     } else if (id === 'bolos') {
@@ -235,7 +254,7 @@
       h += '<h2 class="sub-sec">Salgados</h2><div class="grade g3">' + EN.salgados.map(function (p) { return cUnid(p, 'sal', 'festas', true); }).join('') + '</div>';
       h += '<h2 class="sub-sec">Doces</h2><div class="grade g3">' + EN.doces.map(function (p) { return cUnid(p, 'doc', 'festas', true); }).join('') + '</div>';
     }
-    return h + '</div>';
+    return h + '</div></div>';
   }
 
   function telaRetirada() {
@@ -432,9 +451,10 @@
   function fecharFolha() { st.folha = null; st.erros = {}; $camada.innerHTML = ''; document.body.style.overflow = ''; }
   function renderFolha() {
     if (!st.folha) { $camada.innerHTML = ''; return; }
-    var sc = document.querySelector('.folha'), top = sc ? sc.scrollTop : 0;
+    var sc = document.querySelector('.folha'), sb = document.querySelector('.fd-body'), top = sc ? sc.scrollTop : 0, topB = sb ? sb.scrollTop : 0;
     $camada.innerHTML = folhaHtml();
     sc = document.querySelector('.folha'); if (sc) sc.scrollTop = top;
+    sb = document.querySelector('.fd-body'); if (sb) sb.scrollTop = topB;
   }
   function produtoFolha(f) {
     if (f.tipo === 'kit') return byId(EN.kits, f.id);
@@ -478,8 +498,14 @@
     if (f.tipo === 'combo') { var c = byId(FE.combos, f.id); return !c.escolha || !!f.escolha; }
     return true;
   }
+  function imgFolha(f) {
+    if (f.tipo === 'kit') return 'img/enc-kit-' + f.id + '.webp';
+    if (f.tipo === 'bolo' || f.tipo === 'unid') return 'img/enc-' + f.id + '.webp';
+    if (f.tipo === 'combo' || f.tipo === 'avulso') return 'img/festas-' + f.id + '.webp';
+    return 'img/festas-modelo_' + (f.modelo || 'pinheirinhos') + '.webp';
+  }
   function folhaHtml() {
-    var f = st.folha, p = produtoFolha(f), h = '<div class="veu" data-acao="fechar-folha"><div class="folha" role="dialog" aria-modal="true" aria-labelledby="folha-t" data-parar="1"><div class="alca" aria-hidden="true"></div>';
+    var f = st.folha, p = produtoFolha(f), h = '<div class="veu" data-acao="fechar-folha"><div class="folha" role="dialog" aria-modal="true" aria-labelledby="folha-t" data-parar="1"><div class="fd-img"><img src="' + imgFolha(f) + '" alt=""></div><div class="fd-body"><div class="alca" aria-hidden="true"></div>';
     h += '<button type="button" class="fechar" data-acao="fechar-folha" aria-label="Fechar">×</button>';
 
     if (f.tipo === 'kit') {
@@ -524,7 +550,7 @@
       var mult = (f.tipo === 'unid') ? 1 : f.qtd;
       h += '<button type="button" class="btnp" style="margin-top:16px" data-acao="add"' + (folhaValida(f) ? '' : ' disabled') + '>Adicionar' + (pr != null ? ' · ' + brl(pr * mult) : '') + '</button>';
     }
-    return h + '</div></div>';
+    return h + '</div></div></div>';
   }
 
   function adicionar(novo) {
@@ -787,7 +813,8 @@
     else html = telaLoja();
     document.body.classList.toggle('com-nav', nav);
     $app.dataset.rota = (!h || h === '#') ? 'loja' : /^#cat\//.test(h) ? 'cat' : 'form';
-    $app.innerHTML = html + (nav ? navInferior(h) : '') + '<div id="toast" class="toast" role="status" aria-live="polite"></div>';
+    $app.dataset.cat = /^#cat\//.test(h) ? h.slice(5) : '';
+    $app.innerHTML = topoDesktop(h) + html + (nav ? navInferior(h) : '') + '<div id="toast" class="toast" role="status" aria-live="polite"></div>';
     if (!h || h === '#') { observarAreas(); pontosDestaque(); }
     else if (/^#cat\//.test(h)) { var cc = document.querySelector('.chip-c[aria-current="true"]'); if (cc) cc.scrollIntoView({ inline: 'center', block: 'nearest' }); }
   }
