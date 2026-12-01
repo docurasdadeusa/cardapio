@@ -58,10 +58,11 @@
   if (qs.get('interno') === '1') S.set('dd_interno', true);
   var interno = !!S.get('dd_interno', false) || CF.modoTeste;
   // destino: 'motor' (página inicial e almoço) ou 'cardapio' (encomendas e festas)
+  var lead = S.get('dd_lead', null);
   function track(destino, evento, dados) {
     var url = destino === 'motor' ? CF.motor : CF.cardapio;
     if (!url || qs.get('teste') === '1') return;
-    var p = Object.assign({ evento: evento, ts: new Date().toISOString(), session_id: sid, dispositivo: /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'mobile' : 'desktop', pagina: location.pathname }, origem, dados || {}, interno ? { interno: true } : {});
+    var p = Object.assign({ evento: evento, ts: new Date().toISOString(), session_id: sid, lead_id: lead && lead.id ? lead.id : '', dispositivo: /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'mobile' : 'desktop', pagina: location.pathname }, origem, dados || {}, interno ? { interno: true } : {});
     Object.keys(p).forEach(function (k) { if (p[k] && typeof p[k] === 'object') p[k] = JSON.stringify(p[k]); });
     try { fetch(url, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(p) }).catch(function () {}); } catch (e) {}
   }
@@ -108,6 +109,8 @@
     j.formas.forEach(function (f) { if (f.id === 'loja') f.nome = 'Pagar na loja antes'; });
     return j;
   }
+  // foto escolhida no Caderninho (campo foto, ex.: "feijoada" vira img/almoco-feijoada.webp); sem escolha, usa a busca por palavra
+  function fotoAlmoco(AL) { if (AL && AL.ok && /^[a-z0-9-]+$/.test(String(AL.foto || ''))) return 'img/almoco-' + AL.foto + '.webp'; return fotoPrato(AL && AL.ok ? AL.proteina : ''); }
   function fotoPrato(nome) { for (var i = 0; i < ALC.fotos.length; i++) if (ALC.fotos[i][0].test(nome || '')) return ALC.fotos[i][1]; return 'img/almoco-strogonoff.webp'; }
 
   /* ---------- estado ---------- */
@@ -141,7 +144,7 @@
     var AL = st.AL, h = '<div class="destaques" id="destaques">';
     var bDeusa = '<button type="button" class="dest deusa" data-acao="ir" data-h="#cat/bolos"><span class="dtxt"><span class="eb">Feito à mão</span><span class="dnome">Cada bolo é decorado pela <b>Deusa</b></span><span class="dacao">Ver os bolos ›</span></span><img class="dfoto mae" src="img/enc-deusa.webp" alt="A Deusa decorando um bolo"></button>';
     // almoço
-    var ok = AL && AL.ok && AL.aberto, img = fotoPrato(AL && AL.ok ? AL.proteina : '');
+    var ok = AL && AL.ok && AL.aberto, img = fotoAlmoco(AL);
     var eb = AL && AL.ok && AL.dia_txt ? cap(String(AL.dia_txt).split(',')[0]) + ' · almoço' : 'Almoço do dia';
     var nome = AL && AL.ok && AL.proteina ? AL.proteina : 'Prato do dia';
     var acao = !AL ? 'Carregando…' : !AL.ok ? 'Ver no WhatsApp' : ok ? (AL.eh_hoje === false ? 'Reserve para ' + AL.dia_txt : 'Reserve até ' + (AL.limite_hora || '11h')) : (AL.motivo || 'Reservas fechadas hoje');
@@ -312,7 +315,7 @@
       h += '<div class="aviso">' + esc(AL.ok ? (AL.motivo || 'As reservas de hoje estão fechadas.') : 'Não conseguimos abrir as reservas agora.') + ' Fale com a gente no WhatsApp que a Deusa responde.</div>';
       return h + '<a class="btnp verde" style="margin-top:16px" href="https://wa.me/' + CF.whatsapp + '?text=' + encodeURIComponent('Oi! Quero saber do almoço de hoje.') + '" target="_blank" rel="noopener" data-zap="almoco_fechado">Chamar no WhatsApp</a></div>';
     }
-    var img = fotoPrato(AL.proteina), max = AL.max_acomp || 3;
+    var img = fotoAlmoco(AL), max = AL.max_acomp || 3;
     h += '<p class="status on">● Aberto até ' + esc(AL.limite_hora || '11h') + '</p></div>';
     h += '<div class="cab-prato">' + (img ? '<img class="mini" src="' + esc(img) + '" alt="" width="76" height="76">' : '') +
       '<div style="flex:1;min-width:0"><p class="eb">Almoço de ' + esc(AL.dia_txt || 'hoje') + '</p><h1 class="tt"><b>Monte</b> seu prato<span class="pt">.</span></h1></div></div>';
@@ -697,9 +700,19 @@
     if (c.itens.some(function (i) { return i.avaliar; })) msg.push('Tenho decoração por foto ou outra cor para avaliar.');
     msg = msg.join('\n');
     var cel = soDig(st.cliente.whats), nome = st.cliente.nome.trim();
-    track('cardapio', 'lead', { nome: nome, email: '', celular: cel, consentimento: 'sim', novidades: E.novidades ? 'sim' : 'nao', area: c.tipo });
-    track('cardapio', 'simulacao', { total: tot, qtd_itens: c.itens.length, area: c.tipo });
-    track('cardapio', festas ? 'festas_pedido' : 'whatsapp_click', { codigo: id, total: tot, retirada: retirada, itens: linhas.join(' | '), aceite_condicoes: 'sim', topo_bolo: c.itens.some(function (i) { return i.topo; }) ? 'sim' : 'nao' });
+    // mesmo cliente do cardápio antigo: reaproveita o lead; celular novo cria outro
+    var novoLead = !lead || soDig(lead.celular) !== cel;
+    if (novoLead) { lead = { id: 'L' + uid(), nome: nome, celular: cel }; S.set('dd_lead', lead); }
+    if (novoLead) track('cardapio', 'lead', { nome: nome, email: '', celular: cel, consentimento: 'sim', novidades: E.novidades ? 'sim' : 'nao', area: c.tipo });
+    track('cardapio', 'simulacao', { total: tot, qtd_itens: c.itens.length, itens: linhas.join(' | '), kits: c.itens.filter(function (i) { return i.nome.indexOf('Kit') === 0; }).map(function (i) { return i.nome; }).join(', '), area: c.tipo });
+    var topo = c.itens.some(function (i) { return i.topo; }) ? 'sim' : 'nao';
+    if (festas) {
+      track('cardapio', 'festas_pedido', { codigo: id, nome: nome, celular: cel, dia: byId(FE.datas.map(function (d) { return { id: d.iso, r: d.rotulo }; }), E.festaData).r, janela: E.janela,
+        itens: linhas.join(' | '), subtotal: tot, desconto: 0, total: tot, sinal: tot * EN.sinal, topo_bolo: topo });
+    } else {
+      track('cardapio', 'whatsapp_click', { codigo: id, total: tot, subtotal: tot, data_festa: E.data, hora_retirada: E.horario.replace('h', ':').replace(/:$/, ':00'),
+        itens: linhas.join(' | '), aceite_condicoes: 'sim', topo_bolo: topo });
+    }
     window.open('https://wa.me/' + CF.whatsapp + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
     S.set('dd_ultimo', { id: id, em: Date.now(), total: tot, retirada: retirada, linhas: linhas, msg: msg, resumo: c.itens.length + (c.itens.length > 1 ? ' itens' : ' item') + ', retirada ' + retirada });
     st.carrinho = null; salvarCarrinho();
