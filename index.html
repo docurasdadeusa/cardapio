@@ -325,6 +325,45 @@ body.com-nav .app{padding-bottom:150px}
 .dfoto.mae{right:0;bottom:0;top:0;width:52%;height:100%;border-radius:0;object-fit:cover;object-position:center 22%;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 30%);mask-image:linear-gradient(90deg,transparent 0%,#000 30%)}
 
 .dest.verde .dfoto,.dest.azul .dfoto{right:0;bottom:0;top:0;width:50%;height:100%;border-radius:0;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 32%);mask-image:linear-gradient(90deg,transparent 0%,#000 32%)}
+
+/* ---- desktop ---- */
+@media (min-width:900px){
+ .app{max-width:1120px;box-shadow:0 0 0 1px var(--linha)}
+ .topo{padding:22px 32px 8px}
+ .destaques{padding:16px 32px 4px;scroll-padding:0 32px}
+ .dest{width:calc(50% - 6px);height:230px;padding:28px}
+ .dest .dnome{font-size:28px;line-height:33px}.dest.rosa .dnome,.dest.deusa .dnome{font-size:28px;line-height:33px}
+ .dest .dvl{font-size:34px;line-height:40px}
+ .dest .dsub,.dest .dacao{font-size:15px}
+ .dfoto.suave{width:210px;height:210px}
+ .cats{justify-content:center;gap:28px;padding:22px 32px 6px}
+ .cat{width:92px;font-size:14px}.cimg{width:84px;height:84px;border-radius:28px}
+ .fil{padding-top:34px}
+ .filtop{padding:0 32px}.filt{font-size:24px;line-height:29px}
+ .trilho{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:22px 18px;overflow:visible;padding:16px 32px 6px}
+ .pc,.pc.peq{width:auto}
+ .pnome{font-size:15px;line-height:19px}
+ .faixa-festas{margin-top:34px;padding-bottom:22px}
+ .ret-card{width:calc(100% - 64px);margin:40px 32px 0;flex-direction:row;align-items:stretch}
+ .rc-mapa{width:50%;height:220px;flex:none}
+ .rc-txt{justify-content:center;padding:24px}
+ footer{padding-left:32px;padding-right:32px}
+ .cat-top{padding:20px 32px 6px}
+ .chips-cat{padding:10px 32px 14px;justify-content:center}
+ .app[data-rota="cat"] .tela{padding:0 32px 40px}
+ .grade{grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 20px}
+ .grade.g3{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .app[data-rota="form"] .tela{max-width:640px;margin:0 auto;padding-top:12px}
+ .barra .in{max-width:640px;border:1px solid var(--linha);border-bottom:0;border-radius:24px 24px 0 0}
+ .nav-inf{bottom:16px;left:50%;right:auto;transform:translateX(-50%);width:560px}
+ .nav-inf .in{border:1px solid var(--linha);border-radius:999px;padding:6px 10px;box-shadow:0 10px 30px rgba(58,34,32,.14)}
+ .flut{bottom:96px;max-width:560px}
+ body.com-nav .app{padding-bottom:170px}
+ .veu{align-items:center}
+ .folha{max-width:560px;border-radius:28px;max-height:88vh}
+ .mapa-link .mapa,.app[data-rota="form"] .mapa{max-width:100%}
+}
+@media (min-width:1200px){ .dest{width:calc(33.333% - 8px)} }
 </style>
 </head>
 <body>

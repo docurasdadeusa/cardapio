@@ -108,7 +108,7 @@
     j.formas.forEach(function (f) { if (f.id === 'loja') f.nome = 'Pagar na loja antes'; });
     return j;
   }
-  function fotoPrato(nome) { for (var i = 0; i < ALC.fotos.length; i++) if (ALC.fotos[i][0].test(nome || '')) return ALC.fotos[i][1]; return ''; }
+  function fotoPrato(nome) { for (var i = 0; i < ALC.fotos.length; i++) if (ALC.fotos[i][0].test(nome || '')) return ALC.fotos[i][1]; return 'img/almoco-strogonoff.webp'; }
 
   /* ---------- estado ---------- */
   var st = {
@@ -139,15 +139,17 @@
   /* ---------- destaques (carrossel do topo) ---------- */
   function destaques() {
     var AL = st.AL, h = '<div class="destaques" id="destaques">';
-    h += '<button type="button" class="dest deusa" data-acao="ir" data-h="#cat/bolos"><span class="dtxt"><span class="eb">Feito à mão</span><span class="dnome">Cada bolo é decorado pela <b>Deusa</b></span><span class="dacao">Ver os bolos ›</span></span><img class="dfoto mae" src="img/enc-deusa.webp" alt="A Deusa decorando um bolo"></button>';
+    var bDeusa = '<button type="button" class="dest deusa" data-acao="ir" data-h="#cat/bolos"><span class="dtxt"><span class="eb">Feito à mão</span><span class="dnome">Cada bolo é decorado pela <b>Deusa</b></span><span class="dacao">Ver os bolos ›</span></span><img class="dfoto mae" src="img/enc-deusa.webp" alt="A Deusa decorando um bolo"></button>';
     // almoço
-    var ok = AL && AL.ok && AL.aberto, img = AL && AL.ok ? fotoPrato(AL.proteina) : '';
+    var ok = AL && AL.ok && AL.aberto, img = fotoPrato(AL && AL.ok ? AL.proteina : '');
     var eb = AL && AL.ok && AL.dia_txt ? cap(String(AL.dia_txt).split(',')[0]) + ' · almoço' : 'Almoço do dia';
     var nome = AL && AL.ok && AL.proteina ? AL.proteina : 'Prato do dia';
     var acao = !AL ? 'Carregando…' : !AL.ok ? 'Ver no WhatsApp' : ok ? (AL.eh_hoje === false ? 'Reserve para ' + AL.dia_txt : 'Reserve até ' + (AL.limite_hora || '11h')) : (AL.motivo || 'Reservas fechadas hoje');
-    h += '<button type="button" class="dest rosa" data-acao="ir" data-h="#almoco" data-caminho="almoco"><span class="dtxt"><span class="eb">' + esc(eb) + '</span><span class="dnome">' + destacarUltima(nome) + '</span>' +
+    var bAlm = '<button type="button" class="dest rosa" data-acao="ir" data-h="#almoco" data-caminho="almoco"><span class="dtxt"><span class="eb">' + esc(eb) + '</span><span class="dnome">' + destacarUltima(nome) + '</span>' +
       (AL && AL.ok && AL.preco_p ? '<span class="dvl">' + brlCurto(Number(AL.preco_p)) + '</span>' : '') + '<span class="dacao">' + esc(acao) + ' ›</span></span>' +
       (img ? '<img class="dfoto suave" src="' + esc(img) + '" alt="">' : '') + '</button>';
+    // com o almoço aberto, ele vem primeiro
+    h += ok ? bAlm + bDeusa : bDeusa + bAlm;
     if (festasAtivo()) h += '<button type="button" class="dest verde" data-acao="ir" data-h="#cat/festas" data-caminho="natal"><span class="dtxt"><span class="eb">Festas de fim de ano</span><span class="dnome">Sua <b>ceia</b> pronta</span><span class="dsub">Retirada 23, 24, 30 e 31/12</span><span class="dacao">Ver o cardápio ›</span></span><img class="dfoto" src="img/festas-familia.webp" alt=""></button>';
     h += '<button type="button" class="dest azul" data-acao="ir" data-h="#cat/kits" data-caminho="encomenda"><span class="dtxt"><span class="eb">Para sua festa</span><span class="dnome"><b>Kits</b> festa</span><span class="dsub">Bolo, salgados e doces para até 25 pessoas</span><span class="dacao">A partir de ' + brlCurto(EN.kits[0].preco) + ' ›</span></span><img class="dfoto" src="img/enc-lacos.webp" alt=""></button>';
     h += '</div><div class="pontos" aria-hidden="true">' + (festasAtivo() ? '<i class="on"></i><i></i><i></i><i></i>' : '<i class="on"></i><i></i><i></i>') + '</div>';
@@ -784,6 +786,7 @@
     else if (/^#cat\//.test(h)) html = telaCategoria(h.slice(5));
     else html = telaLoja();
     document.body.classList.toggle('com-nav', nav);
+    $app.dataset.rota = (!h || h === '#') ? 'loja' : /^#cat\//.test(h) ? 'cat' : 'form';
     $app.innerHTML = html + (nav ? navInferior(h) : '') + '<div id="toast" class="toast" role="status" aria-live="polite"></div>';
     if (!h || h === '#') { observarAreas(); pontosDestaque(); }
     else if (/^#cat\//.test(h)) { var cc = document.querySelector('.chip-c[aria-current="true"]'); if (cc) cc.scrollIntoView({ inline: 'center', block: 'nearest' }); }
