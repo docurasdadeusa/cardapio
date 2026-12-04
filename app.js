@@ -168,10 +168,14 @@
     { id: 'doces', nome: 'Doces', img: 'img/enc-brigadeiro.webp', h: '#cat/doces' },
     { id: 'festas', nome: 'Festas', img: 'img/festas-empadao_frango.webp', h: '#cat/festas', sazonal: true }
   ];
-  function catsAtivas() { return CATS.filter(function (c) { return !c.sazonal || festasAtivo(); }); }
+  function catsAtivas() {
+    if (!festasAtivo()) return CATS.filter(function (c) { return !c.sazonal; });
+    var n = byId(CATS, 'festas');
+    return [{ id: 'festas', nome: 'Natal', img: n.img, h: n.h, natal: true }].concat(CATS.filter(function (c) { return !c.sazonal; }));
+  }
   function categorias() {
     return '<div class="cats">' + catsAtivas().map(function (c) {
-      return '<button type="button" class="cat" data-acao="ir" data-h="' + c.h + '"><span class="cimg"><img src="' + c.img + '" alt="" loading="lazy"></span><span>' + c.nome + '</span></button>';
+      return '<button type="button" class="cat' + (c.natal ? ' natal' : '') + '" data-acao="ir" data-h="' + c.h + '"' + (c.natal ? ' data-caminho="natal"' : '') + '><span class="cimg"><img src="' + c.img + '" alt="" width="64" height="64"></span><span>' + c.nome + '</span></button>';
     }).join('') + '</div>';
   }
 
@@ -217,9 +221,98 @@
       '<div class="fd-btns"><button type="button" class="btnp" data-acao="ir" data-h="#cat/kits">Ver encomendas</button>' + (festasAtivo() ? '<button type="button" class="btns" data-acao="ir" data-h="#cat/festas">Festas de fim de ano</button>' : '') + '</div></div>' +
       '</div></section>';
   }
+
+  /* ---------- banner de Natal (fixo: não depende da planilha) ---------- */
+  function heroNatal() {
+    return '<section class="hero-natal" id="hero-natal" data-area="festas"><div class="hn-in">' +
+      '<div class="hn-txt"><img class="hn-oi" src="img/oi-meu-amor-rosa.webp" alt="Oi, meu amor!" width="184" height="35">' +
+      '<p class="hn-selo">Natal e Ano Novo · pedidos abertos</p>' +
+      '<h1 class="hn-t"><span>Sua ceia</span> <span>pronta,</span><br><span>feita pela</span> <span class="hn-v">Deusa<i>.</i></span></h1></div>' +
+      '<div class="hn-palco" aria-hidden="true">' +
+      '<img class="hn-bico hn-b1" src="img/bico-estrela-verde.webp" alt="" width="52" height="52">' +
+      '<div class="hn-emp"><div class="hn-rola"><span class="hn-prato"></span><img class="hn-gira" src="img/natal-empadao.webp" alt="" width="360" height="360" fetchpriority="high"></div></div>' +
+      '<img class="hn-bico hn-b2" src="img/bico-roseta-rosa.webp" alt="" width="62" height="62">' +
+      '<img class="hn-bico hn-b3" src="img/bico-espiral-verde.webp" alt="" width="44" height="44"></div>' +
+      '<div class="hn-acao"><p class="hn-ilus">Imagens ilustrativas</p>' +
+      '<button type="button" class="btnp hn-cta" data-acao="ir" data-h="#cat/festas" data-caminho="natal"><span>Fazer meu pedido de Natal</span><span aria-hidden="true">›</span></button></div>' +
+      '</div></section>';
+  }
+
+  /* ---------- box do almoço: o relógio escolhe a versão, só o nome do prato vem da planilha ---------- */
+  function agoraRecife() {
+    var p = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Recife', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
+    function g(t) { return Number(p.filter(function (x) { return x.type === t; })[0].value); }
+    return { dia: dowIso(hojeISO()), h: g('hour') % 24 + g('minute') / 60 };
+  }
+  function estadoAlmoco() {
+    var a = agoraRecife(), util = a.dia >= 1 && a.dia <= 5;
+    if (util && a.h >= 7 && a.h < 11) return 'aberto';
+    if (!util || (a.dia === 5 && a.h >= 11)) return 'semana';
+    return a.h < 7 ? 'cedo' : 'tarde';
+  }
+  function boxAlmoco() {
+    var est = estadoAlmoco(), AL = st.AL, h = '<section class="alm-box" id="alm-box" data-estado="' + est + '">';
+    if (est === 'aberto') {
+      var nome = AL && AL.ok && AL.proteina ? AL.proteina : 'Prato do dia';
+      var fechou = !!(AL && AL.ok && AL.aberto === false), motivo = fechou ? String(AL.motivo || '') : '';
+      h += '<p class="alm-eb on">● Reserva aberta até 11h</p><p class="alm-t">' + esc(nome) + '</p>' +
+        '<p class="alm-l">Com 3 acompanhamentos à sua escolha · R$ 15</p>' +
+        '<button type="button" class="alm-btn" data-acao="ir" data-h="#almoco" data-caminho="almoco">' + (fechou ? (/esgot/i.test(motivo) ? 'Esgotou hoje' : 'Ver o almoço de hoje') : 'Reservar meu prato') + '</button>';
+    } else {
+      var T = { cedo: ['A lista de reserva ainda não abriu', 'Abre hoje às 7h'], tarde: ['A reserva de hoje já fechou', 'Abre amanhã às 7h'], semana: ['A lista de reserva ainda não abriu', 'Abre segunda às 7h'] }[est];
+      var hoje = agoraRecife().dia;
+      h += '<p class="alm-eb">Almoço do dia · R$ 15</p><p class="alm-t">' + T[0] + '</p>' +
+        '<div class="alm-dias">' + ['S', 'T', 'Q', 'Q', 'S'].map(function (l, i) { return '<i' + (hoje === i + 1 ? ' class="hoje"' : '') + '>' + l + '</i>'; }).join('') +
+        '<span>das 7h às 11h<br><b>' + T[1] + '</b></span></div>' +
+        '<a class="alm-zap" href="https://wa.me/' + CF.whatsapp + '?text=' + encodeURIComponent('Oi! Quero receber o cardápio do almoço do dia por aqui.') + '" target="_blank" rel="noopener" data-zap="lista_almoco">' + icZap() + 'Receber o cardápio do dia no WhatsApp</a>';
+    }
+    return h + '</section>';
+  }
+  function atualizarBoxAlmoco() { var b = document.getElementById('alm-box'); if (b) b.outerHTML = boxAlmoco(); }
+
+  /* ---------- movimento do banner: rolagem e botão flutuante ---------- */
+  var heroObs = null, heroRaf = 0;
+  function iniciarHero() {
+    var hero = document.getElementById('hero-natal'), cta = hero && hero.querySelector('.hn-cta'), fl = document.getElementById('flut-natal');
+    if (heroObs) { heroObs.disconnect(); heroObs = null; }
+    if (!hero) return;
+    moverHero();
+    if (fl && cta && 'IntersectionObserver' in window) {
+      heroObs = new IntersectionObserver(function (es) { var e = es[0]; fl.classList.toggle('on', !e.isIntersecting && e.boundingClientRect.top < 0); });
+      heroObs.observe(cta);
+    }
+  }
+  function moverHero() {
+    var hero = document.getElementById('hero-natal'); if (!hero) return;
+    var p = Math.max(0, Math.min(1, window.scrollY / 420)), e = 1 - Math.pow(1 - p, 2);
+    hero.style.setProperty('--p', e.toFixed(3));
+  }
+  window.addEventListener('scroll', function () { if (heroRaf) return; heroRaf = requestAnimationFrame(function () { heroRaf = 0; moverHero(); }); }, { passive: true });
+
+  /* ---------- entrada animada: uma vez por visita, depois da abertura ---------- */
+  var entradaFeita = false;
+  function tocarEntrada() {
+    if (entradaFeita) return; entradaFeita = true;
+    document.body.classList.add('entrada');
+    setTimeout(function () { document.body.classList.remove('entrada'); }, 2600);
+  }
+  // abertura do primeiro acesso do dia: quem decide se aparece é o script no topo do index.html
+  function abertura() {
+    var ab = document.getElementById('abertura');
+    if (!ab || !document.documentElement.classList.contains('com-abertura')) return Promise.resolve();
+    function img(src) { return new Promise(function (ok) { var i = new Image(); i.onload = i.onerror = ok; i.src = src; }); }
+    function espera(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+    var pronto = Promise.all([document.fonts ? document.fonts.ready : null, img('img/natal-empadao.webp'), img('img/deusa-beijo.webp')]);
+    return Promise.all([espera(1900), Promise.race([pronto, espera(2800)])]).then(function () {
+      ab.classList.add('sai');
+      setTimeout(function () { document.documentElement.classList.remove('com-abertura'); if (ab.parentNode) ab.parentNode.removeChild(ab); }, 700);
+      return espera(250);
+    });
+  }
+
   function telaLoja() {
     var h = topo();
-    h += faixaDeusa() + destaques() + categorias();
+    h += (festasAtivo() ? heroNatal() : faixaDeusa()) + categorias() + boxAlmoco();
     var u = ultimoPedido();
     if (u && Date.now() - u.em < 7 * 864e5) h += '<div class="ultimo"><div style="flex:1;min-width:0"><p class="eb">Seu último pedido</p><p style="font-weight:800;margin-top:2px">' + esc(u.resumo) + '</p></div><button type="button" class="btns" data-acao="ir" data-h="#confirmado">Ver</button></div>';
 
@@ -277,6 +370,7 @@
     if (festasAtivo()) it.push(['#cat/festas', 'Festas', '<path d="M12 3l3 6 6 .5-4.5 4 1.5 6.5-6-3.5-6 3.5 1.5-6.5L3 9.5 9 9z"/>']);
     it.push(['#pedido', 'Pedido', '<path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/>']);
     var h = '';
+    if (!n && (!atual || atual === '#') && festasAtivo()) h += '<button type="button" class="flut flut-natal" id="flut-natal" data-acao="ir" data-h="#cat/festas" data-caminho="natal"><b>Fazer meu pedido de Natal</b><span aria-hidden="true">›</span></button>';
     if (n && atual !== '#pedido') h += '<button type="button" class="flut" data-acao="ver-pedido"><span>' + n + (n > 1 ? ' itens' : ' item') + ' · ' + (st.carrinho.tipo === 'festas' ? 'festas' : 'encomenda') + '</span><b>Ver pedido · ' + brl(totalCarrinho()) + '</b></button>';
     return h + '<nav class="nav-inf" aria-label="Navegação"><div class="in">' + it.map(function (x) {
       var on = x[0] === atual || (x[0] === '#cat/kits' && /^#cat\/(kits|bolos|salgados|doces)$/.test(atual));
@@ -828,7 +922,7 @@
     $app.dataset.rota = (!h || h === '#') ? 'loja' : /^#cat\//.test(h) ? 'cat' : 'form';
     $app.dataset.cat = /^#cat\//.test(h) ? h.slice(5) : '';
     $app.innerHTML = topoDesktop(h) + html + (nav ? navInferior(h) : '') + '<div id="toast" class="toast" role="status" aria-live="polite"></div>';
-    if (!h || h === '#') { observarAreas(); pontosDestaque(); }
+    if (!h || h === '#') { observarAreas(); pontosDestaque(); iniciarHero(); }
     else if (/^#cat\//.test(h)) { var cc = document.querySelector('.chip-c[aria-current="true"]'); if (cc) cc.scrollIntoView({ inline: 'center', block: 'nearest' }); }
   }
   function pontosDestaque() {
@@ -849,6 +943,7 @@
   var mapaAntigo = { '#kits': '#cat/kits', '#bolos': '#cat/bolos', '#salgados': '#cat/salgados', '#festas': '#cat/festas' };
   if (mapaAntigo[location.hash]) { history.replaceState(null, '', location.pathname + location.search + mapaAntigo[location.hash]); ultimoHash = location.hash; }
   render();
+  abertura().then(tocarEntrada);
   track('motor', 'acesso', { retorno: !!S.get('dd_visitou', false) }); S.set('dd_visitou', true);
 
   // almoço do dia vindo da planilha (no teste, ?demo=1 usa um cardápio de exemplo)
@@ -860,6 +955,9 @@
   }).then(function () {
     if (!st.AL.ok || !st.AL.aberto) st.alm.forma = 'pix';
     else if (!st.AL.formas.some(function (f) { return f.id === st.alm.forma; })) st.alm.forma = st.AL.formas[0].id;
-    if (!st.folha) render();
+    if (st.folha) return;
+    if (!location.hash || location.hash === '#') atualizarBoxAlmoco(); else render();
   });
+  // o box do almoço troca de versão sozinho às 7h e às 11h, sem recarregar
+  setInterval(function () { var b = document.getElementById('alm-box'); if (b && b.dataset.estado !== estadoAlmoco()) atualizarBoxAlmoco(); }, 60000);
 })();
