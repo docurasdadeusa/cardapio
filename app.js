@@ -438,7 +438,8 @@
     }
     if (AL.formas.length > 1) {
       h += '<h2 class="bloco">Como quer pagar</h2><div role="radiogroup" aria-label="Forma de pagamento">';
-      var legs = { pix: 'A Deusa confere o Pix e separa o seu prato', cartao: 'A reserva vale depois do pagamento', loja: 'Pague antes das ' + (AL.limite_hora || '11h') + ' para confirmar' };
+      var legs = AL.mp_online ? { pix: 'A reserva confirma sozinha assim que o Pix cair', cartao: 'Pague numa página segura do Mercado Pago e volte para cá', loja: 'Pague antes das ' + (AL.limite_hora || '11h') + ' para confirmar' }
+        : { pix: 'A Deusa confere o Pix e separa o seu prato', cartao: 'A reserva vale depois do pagamento', loja: 'Pague antes das ' + (AL.limite_hora || '11h') + ' para confirmar' };
       AL.formas.forEach(function (f) {
         h += '<button type="button" class="op" role="radio" data-acao="alm-forma" data-v="' + esc(f.id) + '" aria-checked="' + (A.forma === f.id) + '"><span class="ck" aria-hidden="true"></span><span style="flex:1">' + esc(f.nome) + '<span class="leg">' + esc(legs[f.id] || '') + '</span></span></button>';
       });
@@ -448,7 +449,7 @@
     h += '<label class="aceite"><input type="checkbox" data-campo="alm.lista"' + (A.lista ? ' checked' : '') + '><span>Quero receber o cardápio do almoço pelo WhatsApp.</span></label>';
     h += '<label class="aceite"><input type="checkbox" data-campo="alm.aceite"' + (A.aceite ? ' checked' : '') + '><span>' + esc(ALC.politica) + '</span></label>' + erro('aceite');
     h += erro('geral') + '</div>';
-    var txt = { pix: 'Reservar e pagar no Pix', cartao: 'Reservar e receber o link do cartão', loja: 'Reservar e pagar na loja' }[A.forma] || 'Reservar';
+    var txt = { pix: 'Reservar e pagar no Pix', cartao: AL.mp_online ? 'Reservar e pagar no cartão' : 'Reservar e receber o link do cartão', loja: 'Reservar e pagar na loja' }[A.forma] || 'Reservar';
     h += '<div class="barra"><div class="in"><div class="tot"><span style="font-weight:700">Total</span><b>' + brl(totalAlmoco()) + '</b></div><button type="button" class="btnp" data-acao="reservar"' + (st.enviando ? ' disabled' : '') + '>' + (st.enviando ? 'Reservando…' : txt) + '</button></div></div>';
     return h;
   }
@@ -461,7 +462,8 @@
       motorGet('site_status_almoco', { codigo: codigo }).then(function (j) {
         var G = st.almFeito;
         if (j && j.ok && j.pago && G && G.codigo === codigo) {
-          G.pago = true; track('motor', 'almoco_pix_pago', { codigo: codigo, valor: G.valor });
+          G.pago = true; track('motor', G.forma === 'cartao' ? 'almoco_cartao_pago' : 'almoco_pix_pago', { codigo: codigo, valor: G.valor });
+          if (G.forma === 'cartao') S.del('dd_alm_cartao');
           render(); window.scrollTo(0, 0); return;
         }
         setTimeout(passo, 5000);
@@ -473,16 +475,26 @@
   function telaAlmocoFeito() {
     var F = st.almFeito, AL = st.AL, nome = st.cliente.nome.trim(), h = '<div class="tela"><div class="volta"><button type="button" data-acao="voltar">‹ Loja</button></div>';
     h += '<p class="eb" style="margin-top:8px">Reserva ' + esc(F.codigo) + '</p>';
-    if (F.forma !== 'pix') {
+    if (F.pago) {
+      var msgOk = 'Oi! Paguei a reserva ' + F.codigo + ' (' + brl(F.valor) + '): ' + linhasAlmoco() + '. Nome: ' + nome + '.';
+      h += '<h1 class="tt"><b>Reserva</b> confirmada<span class="pt">.</span></h1><p class="lead">Recebemos seu ' + (F.forma === 'cartao' ? 'pagamento' : 'Pix') + ' de ' + brl(F.valor) + '. Seu prato já está separado.</p>';
+      h += '<a class="btns largo" style="margin-top:16px" href="https://wa.me/' + CF.whatsapp + '?text=' + encodeURIComponent(msgOk) + '" target="_blank" rel="noopener" data-zap="almoco_confirmado">Falar com a gente no WhatsApp</a>';
+    } else if (F.forma === 'cartao' && F.link) {
+      var msgC = 'Oi! Paguei no cartão a reserva ' + F.codigo + ' (' + brl(F.valor) + '): ' + linhasAlmoco() + '. Nome: ' + nome + '.';
+      h += '<h1 class="tt"><b>Pague</b> para confirmar<span class="pt">.</span></h1>';
+      if (F.recusado) h += '<div class="aviso" style="margin-top:12px">O pagamento não foi aprovado. Tente de novo com outro cartão ou volte e escolha o Pix.</div>';
+      h += '<p class="lead">Toque no botão para pagar ' + brl(F.valor) + ' no cartão, numa página segura do Mercado Pago. Depois você volta para cá e a reserva confirma sozinha.</p>';
+      h += '<a class="btnp" style="margin-top:16px" href="' + esc(F.link) + '" rel="noopener">Pagar com cartão</a>';
+      if (F.voltou) {
+        h += '<p class="leg" style="margin-top:12px;text-align:center">Conferindo o pagamento. Pode deixar esta tela aberta.</p>';
+        h += '<a class="btns largo" style="margin-top:10px" href="https://wa.me/' + CF.whatsapp + '?text=' + encodeURIComponent(msgC) + '" target="_blank" rel="noopener" data-zap="almoco_comprovante">Paguei e não confirmou</a>';
+      }
+    } else if (F.forma !== 'pix') {
       var cartao = F.forma === 'cartao';
       var msg = cartao ? 'Oi! Fiz a reserva ' + F.codigo + ' (' + brl(F.valor) + ') e quero pagar no cartão. Pode me mandar o link? Nome: ' + nome + '.'
         : 'Oi! Fiz a reserva ' + F.codigo + ' (' + brl(F.valor) + ') e vou passar na loja para pagar. Nome: ' + nome + '.';
       h += '<h1 class="tt"><b>Falta</b> o pagamento<span class="pt">.</span></h1><p class="lead">' + (cartao ? 'Vamos te mandar o link do cartão no WhatsApp. A reserva vale depois do pagamento.' : 'Passe na loja e pague ' + brl(F.valor) + ' antes das ' + esc(AL.limite_hora || '11h') + '. A reserva só vale depois do pagamento.') + '</p>';
       h += '<a class="btnp verde" style="margin-top:16px" href="https://wa.me/' + CF.whatsapp + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener" data-zap="almoco_reserva">' + (cartao ? 'Pedir o link no WhatsApp' : 'Avisar no WhatsApp') + '</a>';
-    } else if (F.pago) {
-      var msgOk = 'Oi! Paguei a reserva ' + F.codigo + ' (' + brl(F.valor) + '): ' + linhasAlmoco() + '. Nome: ' + nome + '.';
-      h += '<h1 class="tt"><b>Reserva</b> confirmada<span class="pt">.</span></h1><p class="lead">Recebemos seu Pix de ' + brl(F.valor) + '. Seu prato já está separado.</p>';
-      h += '<a class="btns largo" style="margin-top:16px" href="https://wa.me/' + CF.whatsapp + '?text=' + encodeURIComponent(msgOk) + '" target="_blank" rel="noopener" data-zap="almoco_confirmado">Falar com a gente no WhatsApp</a>';
     } else {
       var msgP = 'Oi! Paguei o Pix da reserva ' + F.codigo + ' (' + brl(F.valor) + '): ' + linhasAlmoco() + '. Nome: ' + nome + '.';
       h += '<h1 class="tt"><b>Pague</b> para confirmar<span class="pt">.</span></h1><p class="lead">Pague ' + brl(F.valor) + ' no Pix. ' +
@@ -778,10 +790,12 @@
     var concluir = function (j, teste) {
       var valor = j.valor || valorLocal;
       st.almFeito = { codigo: j.codigo, valor: valor, forma: A.forma, acomp: A.acomp.slice(), extras: extras, teste: teste,
-        mp: !!j.mp, pago: false,
+        mp: !!j.mp, pago: false, link: j.mp_link || '',
         pix: j.pix || pixPayload({ chave: AL.pix_chave, nome: AL.pix_nome, cidade: AL.pix_cidade, valor: valor, txid: j.codigo }) };
       track('motor', 'almoco_reserva', { codigo: j.codigo, tamanho: 'P', valor: valor, forma: A.forma, extras: extras.length });
       st.enviando = false; render(); window.scrollTo(0, 0);
+      // cartão: guarda a reserva para mostrar de novo quando o cliente voltar do Mercado Pago
+      if (j.mp_link && !teste) S.set('dd_alm_cartao', { ts: Date.now(), feito: st.almFeito });
       if (j.mp && !teste) acompanharPix(j.codigo, j.expira_min || 30);
     };
     if (CF.modoTeste || AL.demo) { concluir({ codigo: 'TESTE' + Math.floor(Math.random() * 900 + 100) }, true); return; }
@@ -967,6 +981,14 @@
     render(); if (mudou) window.scrollTo(0, 0);
   });
 
+  // volta do Mercado Pago (cartão): ?mp=ALM-0001 mostra a reserva de novo e confere o pagamento
+  var mpVolta = qs.get('mp'), mpSalvo = S.get('dd_alm_cartao', null);
+  if (mpVolta && mpSalvo && mpSalvo.feito && mpSalvo.feito.codigo === mpVolta && Date.now() - mpSalvo.ts < 3 * 3600000) {
+    st.almFeito = mpSalvo.feito; st.almFeito.voltou = true;
+    st.almFeito.recusado = /rejected|failure|null/.test(String(qs.get('collection_status') || qs.get('status') || ''));
+    history.replaceState(null, '', location.pathname + '#almoco'); ultimoHash = '#almoco';
+    acompanharPix(mpVolta, 15);
+  }
   // links antigos: ?almoco abre o almoço; #kits, #bolos, #salgados, #festas e #retirada rolam até a seção
   if (qs.has('almoco') && location.hash !== '#almoco') { history.replaceState(null, '', location.pathname + location.search + '#almoco'); ultimoHash = '#almoco'; }
   var mapaAntigo = { '#kits': '#cat/kits', '#bolos': '#cat/bolos', '#salgados': '#cat/salgados', '#festas': '#cat/festas' };
