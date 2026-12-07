@@ -90,7 +90,7 @@
   function qrHTML(txt) { try { var q = window.qrcode(0, 'M'); q.addData(txt); q.make(); return q.createImgTag(6, 0, 'QR Code do Pix'); } catch (e) { return ''; } }
 
   /* ---------- motor do almoço ---------- */
-  function motorGet(acao) { return fetch(CF.motor + '?' + new URLSearchParams({ acao: acao })).then(function (r) { return r.json(); }); }
+  function motorGet(acao, extra) { return fetch(CF.motor + '?' + new URLSearchParams(Object.assign({ acao: acao }, extra || {}))).then(function (r) { return r.json(); }); }
   function motorPost(acao, dados) { return fetch(CF.motor, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ acao: acao }, dados)) }).then(function (r) { return r.json(); }); }
   function almocoDemo() {
     var fechado = qs.get('demo') === 'fechado';
@@ -452,6 +452,23 @@
     h += '<div class="barra"><div class="in"><div class="tot"><span style="font-weight:700">Total</span><b>' + brl(totalAlmoco()) + '</b></div><button type="button" class="btnp" data-acao="reservar"' + (st.enviando ? ' disabled' : '') + '>' + (st.enviando ? 'Reservando…' : txt) + '</button></div></div>';
     return h;
   }
+  /* Pix do Mercado Pago: pergunta ao motor a cada 5 segundos se o pagamento caiu, até a validade do Pix. */
+  function acompanharPix(codigo, minutos) {
+    var fim = Date.now() + minutos * 60000;
+    var passo = function () {
+      var F = st.almFeito;
+      if (!F || F.codigo !== codigo || F.pago || Date.now() > fim) return;
+      motorGet('site_status_almoco', { codigo: codigo }).then(function (j) {
+        var G = st.almFeito;
+        if (j && j.ok && j.pago && G && G.codigo === codigo) {
+          G.pago = true; track('motor', 'almoco_pix_pago', { codigo: codigo, valor: G.valor });
+          render(); window.scrollTo(0, 0); return;
+        }
+        setTimeout(passo, 5000);
+      }).catch(function () { setTimeout(passo, 8000); });
+    };
+    setTimeout(passo, 5000);
+  }
   function linhasAlmoco() { return [st.AL.proteina].concat(st.almFeito.acomp).concat(st.almFeito.extras.map(function (x) { return x.qtd + 'x ' + x.nome; })).join(' · '); }
   function telaAlmocoFeito() {
     var F = st.almFeito, AL = st.AL, nome = st.cliente.nome.trim(), h = '<div class="tela"><div class="volta"><button type="button" data-acao="voltar">‹ Loja</button></div>';
@@ -462,12 +479,22 @@
         : 'Oi! Fiz a reserva ' + F.codigo + ' (' + brl(F.valor) + ') e vou passar na loja para pagar. Nome: ' + nome + '.';
       h += '<h1 class="tt"><b>Falta</b> o pagamento<span class="pt">.</span></h1><p class="lead">' + (cartao ? 'Vamos te mandar o link do cartão no WhatsApp. A reserva vale depois do pagamento.' : 'Passe na loja e pague ' + brl(F.valor) + ' antes das ' + esc(AL.limite_hora || '11h') + '. A reserva só vale depois do pagamento.') + '</p>';
       h += '<a class="btnp verde" style="margin-top:16px" href="https://wa.me/' + CF.whatsapp + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener" data-zap="almoco_reserva">' + (cartao ? 'Pedir o link no WhatsApp' : 'Avisar no WhatsApp') + '</a>';
+    } else if (F.pago) {
+      var msgOk = 'Oi! Paguei a reserva ' + F.codigo + ' (' + brl(F.valor) + '): ' + linhasAlmoco() + '. Nome: ' + nome + '.';
+      h += '<h1 class="tt"><b>Reserva</b> confirmada<span class="pt">.</span></h1><p class="lead">Recebemos seu Pix de ' + brl(F.valor) + '. Seu prato já está separado.</p>';
+      h += '<a class="btns largo" style="margin-top:16px" href="https://wa.me/' + CF.whatsapp + '?text=' + encodeURIComponent(msgOk) + '" target="_blank" rel="noopener" data-zap="almoco_confirmado">Falar com a gente no WhatsApp</a>';
     } else {
       var msgP = 'Oi! Paguei o Pix da reserva ' + F.codigo + ' (' + brl(F.valor) + '): ' + linhasAlmoco() + '. Nome: ' + nome + '.';
-      h += '<h1 class="tt"><b>Pague</b> para confirmar<span class="pt">.</span></h1><p class="lead">Pague ' + brl(F.valor) + ' no Pix. A Deusa confere e separa o seu prato.</p>';
+      h += '<h1 class="tt"><b>Pague</b> para confirmar<span class="pt">.</span></h1><p class="lead">Pague ' + brl(F.valor) + ' no Pix. ' +
+        (F.mp ? 'Assim que o pagamento cair, esta tela confirma sozinha.' : 'A Deusa confere e separa o seu prato.') + '</p>';
       h += '<div class="qr">' + qrHTML(F.pix) + '</div><code class="pixcode" id="pixcode">' + esc(F.pix) + '</code>';
       h += '<button type="button" class="btnp" style="margin-top:12px" data-acao="copiar-pix">Copiar Pix copia e cola</button>';
-      h += '<a class="btnp verde" style="margin-top:10px" href="https://wa.me/' + CF.whatsapp + '?text=' + encodeURIComponent(msgP) + '" target="_blank" rel="noopener" data-zap="almoco_comprovante">Mandar o comprovante no WhatsApp</a>';
+      if (F.mp) {
+        h += '<p class="leg" style="margin-top:12px;text-align:center">Aguardando o pagamento. Pode deixar esta tela aberta.</p>';
+        h += '<a class="btns largo" style="margin-top:10px" href="https://wa.me/' + CF.whatsapp + '?text=' + encodeURIComponent(msgP) + '" target="_blank" rel="noopener" data-zap="almoco_comprovante">Paguei e não confirmou</a>';
+      } else {
+        h += '<a class="btnp verde" style="margin-top:10px" href="https://wa.me/' + CF.whatsapp + '?text=' + encodeURIComponent(msgP) + '" target="_blank" rel="noopener" data-zap="almoco_comprovante">Mandar o comprovante no WhatsApp</a>';
+      }
     }
     h += '<div class="aviso" style="margin-top:18px"><b>' + esc(linhasAlmoco()) + '</b><br>Total ' + brl(F.valor) + (AL.retirada ? '. Retirada ' + esc(AL.retirada) : '') + '.</div>';
     if (F.teste) h += '<p class="leg" style="margin-top:10px">Modo de teste: esta reserva não foi gravada na planilha.</p>';
@@ -751,9 +778,11 @@
     var concluir = function (j, teste) {
       var valor = j.valor || valorLocal;
       st.almFeito = { codigo: j.codigo, valor: valor, forma: A.forma, acomp: A.acomp.slice(), extras: extras, teste: teste,
+        mp: !!j.mp, pago: false,
         pix: j.pix || pixPayload({ chave: AL.pix_chave, nome: AL.pix_nome, cidade: AL.pix_cidade, valor: valor, txid: j.codigo }) };
       track('motor', 'almoco_reserva', { codigo: j.codigo, tamanho: 'P', valor: valor, forma: A.forma, extras: extras.length });
       st.enviando = false; render(); window.scrollTo(0, 0);
+      if (j.mp && !teste) acompanharPix(j.codigo, j.expira_min || 30);
     };
     if (CF.modoTeste || AL.demo) { concluir({ codigo: 'TESTE' + Math.floor(Math.random() * 900 + 100) }, true); return; }
     st.enviando = true; render();
