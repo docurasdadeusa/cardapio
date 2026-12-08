@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Caderninho</title>
+<meta name="theme-color" content="#D92B68">
+<meta name="apple-mobile-web-app-title" content="Caderninho">
+<link rel="icon" type="image/png" sizes="48x48" href="/img/caderninho-favicon-48.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/caderninho-favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/img/caderninho-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/img/caderninho-192.png">
+<style>
+  html,body{margin:0;height:100%;background:#D92B68;color:#fff;font-family:system-ui,-apple-system,sans-serif}
+  main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;box-sizing:border-box;text-align:center}
+  img{width:112px;height:112px;border-radius:26px}
+  a{display:inline-flex;align-items:center;justify-content:center;min-height:60px;padding:0 32px;border-radius:30px;background:#fff;color:#3A2220;font-size:20px;font-weight:800;text-decoration:none}
+  p{margin:0;font-size:17px;opacity:.92}
+</style>
+</head>
+<body>
+<main>
+  <img src="/img/caderninho-180.png" alt="">
+  <p>Abrindo o Caderninho…</p>
+  <a id="abrir" href="#">Abrir o Caderninho</a>
+</main>
+<script>
+  var APP = 'https://script.google.com/macros/s/AKfycbwU5ORPHXnLrE85dGB40V_SptBGZvZz8fPIaPBxkl7v01_YJqSs7zlAWbgoMQ9TlBsX/exec';
+  document.getElementById('abrir').href = APP;
+  var criandoAtalho = /[?&]atalho\b/.test(location.search);
+  if (criandoAtalho) { try { history.replaceState(null, '', location.pathname); } catch (e) {} document.querySelector('p').textContent = 'Agora adicione à tela de início.'; }
+  else setTimeout(function () { location.replace(APP); }, 400);
+</script>
+</body>
+</html>
