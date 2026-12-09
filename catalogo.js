@@ -112,6 +112,9 @@ window.CATALOGO = {
       { id: "ourico", nome: "Ouriço", preco: 1.6 }
     ],
 
+    // Empadões no cardápio normal: reaproveita o cadastro de festas.avulsos (nome, descrição, tamanhos e preços).
+    empadoes: ["empadao_camarao", "empadao_frango", "empadao_bacalhau"],
+
     politica: "Cancelamento com até 2 dias de antecedência: devolução de até 100%, descontando itens sob medida ou exclusivos já comprados para o pedido. Com menos de 2 dias: retenção de 20% do valor total, para cobrir insumos e produção."
   },
 

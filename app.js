@@ -176,6 +176,7 @@
     { id: 'bolos', nome: 'Bolos', img: 'img/enc-alpino.webp', h: '#cat/bolos' },
     { id: 'salgados', nome: 'Salgados', img: 'img/enc-coxinha.webp', h: '#cat/salgados' },
     { id: 'doces', nome: 'Doces', img: 'img/enc-brigadeiro.webp', h: '#cat/doces' },
+    { id: 'empadoes', nome: 'Empadões', img: 'img/festas-empadao_camarao.webp', h: '#cat/empadoes' },
     { id: 'festas', nome: 'Festas', img: 'img/festas-empadao_frango.webp', h: '#cat/festas', sazonal: true }
   ];
   function catsAtivas() {
@@ -192,7 +193,7 @@
   /* ---------- cartões de produto ---------- */
   function cardProd(o) {
     // o: {tipo, id, g, carrinho, img, nome, sub, preco, selo, peq}
-    return '<button type="button" class="pc' + (o.peq ? ' peq' : '') + '" data-acao="folha" data-tipo="' + o.tipo + '" data-id="' + o.id + '"' + (o.g ? ' data-g="' + o.g + '" data-carrinho="' + o.carrinho + '"' : '') + ' aria-label="' + esc(o.nome + ', ' + o.preco) + '">' +
+    return '<button type="button" class="pc' + (o.peq ? ' peq' : '') + '" data-acao="folha" data-tipo="' + o.tipo + '" data-id="' + o.id + '"' + (o.g ? ' data-g="' + o.g + '"' : '') + (o.carrinho ? ' data-carrinho="' + o.carrinho + '"' : '') + ' aria-label="' + esc(o.nome + ', ' + o.preco) + '">' +
       '<span class="pimg">' + (o.img ? '<img src="' + o.img + '" alt="" loading="lazy" decoding="async">' : '') + (o.selo ? '<span class="pselo">' + esc(o.selo) + '</span>' : '') + '<span class="pmais" aria-hidden="true">' + icMais() + '</span></span>' +
       '<span class="pnome">' + esc(o.nome) + '</span>' + (o.sub ? '<span class="psub">' + esc(o.sub) + '</span>' : '') + '<span class="ppreco">' + o.preco + '</span></button>';
   }
@@ -204,7 +205,10 @@
   function cBolo(b, peq) { return cardProd({ tipo: 'bolo', id: b.id, img: 'img/enc-' + b.id + '.webp', nome: b.nome, preco: brlCurto(b.kg) + ' <small>o kg</small>', selo: b.selo, peq: peq }); }
   function cUnid(p, g, carrinho, peq) { return cardProd({ tipo: 'unid', id: p.id, g: g, carrinho: carrinho, img: 'img/enc-' + p.id + '.webp', nome: p.nome, preco: brl(p.preco) + ' <small>un.</small>', peq: peq }); }
   function cCombo(p) { return cardProd({ tipo: 'combo', id: p.id, img: 'img/festas-' + p.id + '.webp', nome: 'Combo ' + p.nome, sub: 'Até ' + p.pessoas + ' pessoas', preco: brlCurto(p.preco), selo: p.selo }); }
-  function cAvulso(it) { return cardProd({ tipo: 'avulso', id: it.id, img: 'img/festas-' + it.id + '.webp', nome: it.nome, preco: '<small>a partir de</small> ' + brlCurto(it.tam[0][1]) }); }
+  function cAvulso(it, carrinho) { return cardProd({ tipo: 'avulso', id: it.id, carrinho: carrinho, img: 'img/festas-' + it.id + '.webp', nome: it.nome, preco: '<small>a partir de</small> ' + brlCurto(it.tam[0][1]) }); }
+  // empadões no cardápio normal: mesmo cadastro das festas, mas entram no pedido de encomenda
+  function empadoesNormais() { return EN.empadoes.map(avulso).filter(Boolean); }
+  function cEmpadao(it) { return cAvulso(it, 'encomenda'); }
   function avulso(id) { for (var i = 0; i < FE.avulsos.length; i++) { var p = byId(FE.avulsos[i].itens, id); if (p) return p; } return null; }
 
   function fileira(titulo, sub, cards, ver, area) {
@@ -219,7 +223,7 @@
     it.push(['#retirada', 'Onde retirar']);
     return '<header class="topd"><div class="in"><button type="button" class="marca-d" data-acao="ir" data-h=""><img src="img/logo-coracao.webp" alt="" width="40" height="38"><span><span class="assin">Doçuras da <b>Deusa</b></span><span class="slogan">Carinho que vira sabor.</span></span></button>' +
       '<nav class="menu-d" aria-label="Menu">' + it.map(function (x) {
-        var on = x[0] === h || (x[0] === '#cat/kits' && /^#cat\/(kits|bolos|salgados|doces)$/.test(h)) || (x[0] === '' && (!h || h === '#'));
+        var on = x[0] === h || (x[0] === '#cat/kits' && /^#cat\/(kits|bolos|salgados|doces|empadoes)$/.test(h)) || (x[0] === '' && (!h || h === '#'));
         return '<button type="button" data-acao="ir" data-h="' + x[0] + '"' + (on ? ' class="on" aria-current="page"' : '') + '>' + x[1] + '</button>';
       }).join('') + '</nav>' +
       '<a class="zap-d" href="https://wa.me/' + CF.whatsapp + '" target="_blank" rel="noopener" data-zap="topo_desktop">' + icZap() + '<span>WhatsApp</span></a>' +
@@ -337,6 +341,7 @@
     h += fileira('Bolos', 'Em chantininho, de ' + kgTxt(EN.boloKg.min) + ' a ' + kgTxt(EN.boloKg.max), EN.bolos.map(function (b) { return cBolo(b); }), '#cat/bolos');
     h += fileira('Salgados', 'Mínimo de ' + EN.minPorSabor + ' por sabor', EN.salgados.map(function (p) { return cUnid(p, 'sal', 'encomenda', true); }), '#cat/salgados');
     h += fileira('Doces', 'Mínimo de ' + EN.minPorSabor + ' por sabor', EN.doces.map(function (p) { return cUnid(p, 'doc', 'encomenda', true); }), '#cat/doces');
+    h += fileira('Empadões', 'Camarão, frango e bacalhau, em 1,2 kg ou 2 kg', empadoesNormais().map(cEmpadao), '#cat/empadoes', 'encomenda');
 
     return h + rodape();
   }
@@ -352,6 +357,8 @@
     } else if (id === 'salgados' || id === 'doces') {
       var l = id === 'salgados' ? EN.salgados : EN.doces;
       h += '<p class="lead">Mínimo de ' + EN.minPorSabor + ' unidades por sabor, de ' + EN.passo + ' em ' + EN.passo + '.</p><div class="grade g3">' + l.map(function (p) { return cUnid(p, id === 'salgados' ? 'sal' : 'doc', 'encomenda', true); }).join('') + '</div>';
+    } else if (id === 'empadoes') {
+      h += '<p class="lead">Massa que desmancha na boca, com recheio cremoso. Escolha o sabor e o tamanho.</p><div class="grade">' + empadoesNormais().map(cEmpadao).join('') + '</div>';
     } else if (id === 'festas') {
       h += '<p class="lead">Para o Natal e para a virada. Retirada 23, 24, 30 e 31/12, com hora marcada.</p>';
       h += '<h2 class="sub-sec">Combos</h2><div class="grade">' + FE.combos.map(cCombo).join('') + '</div>';
@@ -383,7 +390,7 @@
     if (!n && (!atual || atual === '#') && festasAtivo()) h += '<button type="button" class="flut flut-natal" id="flut-natal" data-acao="ir" data-h="#cat/festas" data-caminho="natal"><b>Fazer meu pedido de Natal</b><span aria-hidden="true">›</span></button>';
     if (n && atual !== '#pedido') h += '<button type="button" class="flut" data-acao="ver-pedido"><span>' + n + (n > 1 ? ' itens' : ' item') + ' · ' + (st.carrinho.tipo === 'festas' ? 'festas' : 'encomenda') + '</span><b>Ver pedido · ' + brl(totalCarrinho()) + '</b></button>';
     return h + '<nav class="nav-inf" aria-label="Navegação"><div class="in">' + it.map(function (x) {
-      var on = x[0] === atual || (x[0] === '#cat/kits' && /^#cat\/(kits|bolos|salgados|doces)$/.test(atual));
+      var on = x[0] === atual || (x[0] === '#cat/kits' && /^#cat\/(kits|bolos|salgados|doces|empadoes)$/.test(atual));
       return '<button type="button" class="ni' + (on ? ' on' : '') + '" data-acao="' + (x[0] === '#pedido' ? 'ver-pedido' : 'ir') + '" data-h="' + x[0] + '"' + (on ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + x[2] + '</svg><span>' + x[1] + '</span>' + (x[0] === '#pedido' && n ? '<i class="badge">' + n + '</i>' : '') + '</button>';
     }).join('') + '</div></nav>';
   }
@@ -611,7 +618,7 @@
     return null;
   }
   function saboresFesta() { return [FE.boloPistache].concat(EN.bolos); }
-  function tipoCarrinho(f) { return f.tipo === 'combo' || f.tipo === 'avulso' || f.tipo === 'bolofesta' ? 'festas' : f.tipo === 'unid' ? f.carrinho : 'encomenda'; }
+  function tipoCarrinho(f) { return f.tipo === 'avulso' ? (f.carrinho === 'encomenda' ? 'encomenda' : 'festas') : f.tipo === 'combo' || f.tipo === 'bolofesta' ? 'festas' : f.tipo === 'unid' ? f.carrinho : 'encomenda'; }
   function precoFolha(f) {
     var p = produtoFolha(f);
     if (f.tipo === 'kit' || f.tipo === 'combo') return p.preco;
@@ -719,7 +726,8 @@
       track('cardapio', 'festas_combo', { combo: f.id, escolha: f.escolha || '' });
     } else if (f.tipo === 'avulso') {
       item = { nome: p.nome, preco: p.tam[f.tam][1], qtd: f.qtd, detalhe: p.tam[f.tam][0] };
-      track('cardapio', 'festas_item', { item: f.id, tamanho: p.tam[f.tam][0] });
+      if (tc === 'festas') track('cardapio', 'festas_item', { item: f.id, tamanho: p.tam[f.tam][0] });
+      else track('cardapio', 'item_adicionado', { tipo: 'empadoes', item: f.id, tamanho: p.tam[f.tam][0], qtd: f.qtd });
     } else if (f.tipo === 'bolofesta') {
       var s = byId(saboresFesta(), f.sabor), m = byId(FE.modelos, f.modelo);
       item = { nome: 'Bolo de festa ' + s.nome, preco: s.kg * f.kg, qtd: 1, detalhe: kgTxt(f.kg) + ' · modelo ' + m.nome };
@@ -755,9 +763,9 @@
       h += '<p class="leg" style="margin-top:14px">Horário</p><div class="chips" role="group" aria-label="Horário da retirada">' + FE.janelas.map(function (b) { return '<button type="button" class="chip" data-acao="janela" data-v="' + b + '" aria-pressed="' + (E.janela === b) + '">' + b + '</button>'; }).join('') + '</div>' + erro('horario');
       h += '<p class="leg" style="margin-top:8px">Cada horário recebe até ' + FE.pedidosPorJanela + ' pedidos.</p>';
     } else {
-      var min = diasUteisDepois(hojeISO(), EN.diasUteisMinimos), hrs = E.data ? horariosDoDia(E.data) : [], urg = encEmCimaDaHora(E.data);
-      h += '<label class="campo"><span>Dia (prazo ideal: a partir de ' + dataBR(min) + ')</span><input type="date" data-campo="enc.data" min="' + hojeISO() + '" value="' + esc(E.data) + '"></label>' + erro('data');
-      if (urg) h += '<p class="aviso">Esta data está a menos de ' + EN.diasUteisMinimos + ' dias úteis. Seu pedido vai como orçamento e só fica garantido depois que a Deusa confirmar a disponibilidade no WhatsApp.</p>';
+      var hrs = E.data ? horariosDoDia(E.data) : [], urg = encEmCimaDaHora(E.data);
+      h += '<label class="campo"><span>Para quando você quer?</span><div class="data-campo' + (E.data ? '' : ' vazio') + '"><input type="date" data-campo="enc.data" min="' + hojeISO() + '" value="' + esc(E.data) + '"><i aria-hidden="true">Escolher a data</i></div></label>' + erro('data');
+      if (urg) h += '<p class="aviso">Dia ' + dataBR(E.data) + ' é em cima da hora. A Deusa confirma pelo WhatsApp se consegue fazer até lá.</p>';
       h += '<label class="campo"><span>Horário' + (E.data ? ' de ' + DIAS[dowIso(E.data)] : '') + '</span><select data-campo="enc.horario"' + (E.data && hrs.length ? '' : ' disabled') + '><option value="">' + (!E.data ? 'Escolha o dia primeiro' : hrs.length ? 'Escolher' : 'Sem horários neste dia') + '</option>' + hrs.map(function (t) { return '<option' + (E.horario === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></label>' + erro('horario');
       h += '<p class="leg" style="margin-top:6px">Segunda a sexta das 8h às 18h, sábado das 8h às 16h e domingo das 8h às 12h. Sujeito à agenda: a Deusa confirma no WhatsApp.</p>';
     }
@@ -766,7 +774,7 @@
     h += '<label class="aceite"><input type="checkbox" data-campo="enc.aceite"' + (E.aceite ? ' checked' : '') + '><span>Li e aceito: ' + esc(EN.politica) + '</span></label>' + erro('aceite');
     h += '<label class="aceite"><input type="checkbox" data-campo="enc.novidades"' + (E.novidades ? ' checked' : '') + '><span>Quero receber novidades e o cardápio da semana no WhatsApp (opcional).</span></label>';
     h += erro('geral') + '</div>';
-    h += '<div class="barra"><div class="in"><div class="tot"><span style="font-weight:700">Sinal de 50%</span><b>' + brl(tot * EN.sinal) + '</b></div><button type="button" class="btnp" data-acao="enviar">' + (!festas && encEmCimaDaHora(E.data) ? 'Enviar orçamento pelo WhatsApp' : 'Enviar pedido e combinar o sinal') + '</button></div></div>';
+    h += '<div class="barra"><div class="in"><div class="tot"><span style="font-weight:700">Sinal de 50%</span><b>' + brl(tot * EN.sinal) + '</b></div><button type="button" class="btnp" data-acao="enviar">' + (!festas && encEmCimaDaHora(E.data) ? 'Enviar pedido para confirmação' : 'Enviar pedido e combinar o sinal') + '</button></div></div>';
     return h;
   }
 
@@ -774,9 +782,9 @@
     var u = ultimoPedido(), h = '<div class="tela">';
     if (!u) return h + '<p class="lead" style="margin-top:20px">Nenhum pedido recente.</p><button type="button" class="btns largo" data-acao="voltar">Voltar para a loja</button></div>';
     h += '<div class="ok" aria-hidden="true"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>';
-    h += '<h1 class="tt" style="text-align:center;margin-top:16px"><b>' + (u.orcamento ? 'Orçamento enviado' : 'Pedido enviado') + '</b><span class="pt">.</span></h1>';
+    h += '<h1 class="tt" style="text-align:center;margin-top:16px"><b>' + (u.orcamento ? 'Pedido enviado para confirmação' : 'Pedido enviado') + '</b><span class="pt">.</span></h1>';
     h += u.orcamento
-      ? '<p class="lead" style="text-align:center">Como a data está próxima, a Deusa vai conferir a agenda e responder no WhatsApp. Só depois dessa confirmação você paga o sinal de ' + brl(u.total * EN.sinal) + '.</p>'
+      ? '<p class="lead" style="text-align:center">Como a data está próxima, a Deusa confirma pelo WhatsApp se consegue fazer até lá. Só depois dessa confirmação você paga o sinal de ' + brl(u.total * EN.sinal) + '.</p>'
       : '<p class="lead" style="text-align:center">Agora é só combinar o sinal de ' + brl(u.total * EN.sinal) + ' no WhatsApp. A Deusa confirma o pedido depois do sinal.</p>';
     h += '<div class="aviso" style="margin-top:20px">' + u.linhas.map(esc).join('<br>') + '<br>Retirada ' + esc(u.retirada) + '<br>' + esc(CF.endereco) + '<br>Código: ' + esc(u.id) + '</div>';
     h += '<a class="btnp verde" style="margin-top:20px" href="https://wa.me/' + CF.whatsapp + '?text=' + encodeURIComponent(u.msg) + '" target="_blank" rel="noopener" data-zap="pedido_de_novo">Abrir o WhatsApp de novo</a>';
@@ -844,7 +852,7 @@
     salvarCliente();
     var tot = totalCarrinho(), id = (festas ? 'FES' : urg ? 'ORC' : 'ENC') + Date.now().toString(36).slice(-5).toUpperCase();
     var linhas = c.itens.map(function (i) { return (i.unid ? i.qtd + ' ' : i.qtd + 'x ') + i.nome + (i.detalhe ? ' (' + i.detalhe + ')' : '') + ': ' + brl(i.preco * i.qtd); });
-    var abertura = urg ? ['Olá! Fiz um orçamento pelo site para uma data próxima.', 'Sei que precisa da confirmação de vocês por aqui antes de valer.', 'Código: ' + id, ''] : ['Olá! Fiz um pedido pelo site.', 'Código: ' + id, ''];
+    var abertura = urg ? ['Olá! Fiz um pedido pelo site para uma data próxima.', 'Sei que vocês confirmam por aqui se conseguem fazer até lá.', 'Código: ' + id, ''] : ['Olá! Fiz um pedido pelo site.', 'Código: ' + id, ''];
     var msg = abertura.concat(linhas).concat(['', 'Total: ' + brl(tot), 'Sinal de 50%: ' + brl(tot * EN.sinal), 'Retirada: ' + retirada, 'Nome: ' + st.cliente.nome.trim(), '', 'Li e aceito a política de cancelamento.']);
     if (c.itens.some(function (i) { return i.topo; })) msg.push('Quero orçamento de topo de bolo. Vou mandar a referência.');
     if (c.itens.some(function (i) { return i.avaliar; })) msg.push('Tenho decoração por foto ou outra cor para avaliar.');
