@@ -42,8 +42,18 @@
   function horariosDoDia(iso) {
     var f = EN.horario[dowIso(iso)], l = [];
     if (!f) return l;
-    for (var m = f[0] * 60; m <= f[1] * 60; m += 30) l.push(Math.floor(m / 60) + 'h' + (m % 60 ? '30' : ''));
+    // pedido para hoje: só horários a partir de 2 horas depois de agora
+    var desde = iso === hojeISO() ? minutosAgora() + 120 : 0;
+    for (var m = f[0] * 60; m <= f[1] * 60; m += 30) if (m >= desde) l.push(Math.floor(m / 60) + 'h' + (m % 60 ? '30' : ''));
     return l;
+  }
+  function minutosAgora() {
+    var p = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Recife', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+    function g(t) { return Number(p.filter(function (x) { return x.type === t; })[0].value); }
+    return g('hour') * 60 + g('minute');
+  }
+  // antes do prazo de dias úteis o pedido vai como orçamento, sujeito à confirmação no WhatsApp
+  function encEmCimaDaHora(iso) { return !!iso && iso < diasUteisDepois(hojeISO(), EN.diasUteisMinimos);
   }
   function festasAtivo() { return hojeISO() <= FE.ativoAte; }
 
@@ -745,9 +755,10 @@
       h += '<p class="leg" style="margin-top:14px">Horário</p><div class="chips" role="group" aria-label="Horário da retirada">' + FE.janelas.map(function (b) { return '<button type="button" class="chip" data-acao="janela" data-v="' + b + '" aria-pressed="' + (E.janela === b) + '">' + b + '</button>'; }).join('') + '</div>' + erro('horario');
       h += '<p class="leg" style="margin-top:8px">Cada horário recebe até ' + FE.pedidosPorJanela + ' pedidos.</p>';
     } else {
-      var min = diasUteisDepois(hojeISO(), EN.diasUteisMinimos), hrs = E.data ? horariosDoDia(E.data) : [];
-      h += '<label class="campo"><span>Dia (a partir de ' + dataBR(min) + ')</span><input type="date" data-campo="enc.data" min="' + min + '" value="' + esc(E.data) + '"></label>' + erro('data');
-      h += '<label class="campo"><span>Horário' + (E.data ? ' de ' + DIAS[dowIso(E.data)] : '') + '</span><select data-campo="enc.horario"' + (E.data ? '' : ' disabled') + '><option value="">' + (E.data ? 'Escolher' : 'Escolha o dia primeiro') + '</option>' + hrs.map(function (t) { return '<option' + (E.horario === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></label>' + erro('horario');
+      var min = diasUteisDepois(hojeISO(), EN.diasUteisMinimos), hrs = E.data ? horariosDoDia(E.data) : [], urg = encEmCimaDaHora(E.data);
+      h += '<label class="campo"><span>Dia (prazo ideal: a partir de ' + dataBR(min) + ')</span><input type="date" data-campo="enc.data" min="' + hojeISO() + '" value="' + esc(E.data) + '"></label>' + erro('data');
+      if (urg) h += '<p class="aviso">Esta data está a menos de ' + EN.diasUteisMinimos + ' dias úteis. Seu pedido vai como orçamento e só fica garantido depois que a Deusa confirmar a disponibilidade no WhatsApp.</p>';
+      h += '<label class="campo"><span>Horário' + (E.data ? ' de ' + DIAS[dowIso(E.data)] : '') + '</span><select data-campo="enc.horario"' + (E.data && hrs.length ? '' : ' disabled') + '><option value="">' + (!E.data ? 'Escolha o dia primeiro' : hrs.length ? 'Escolher' : 'Sem horários neste dia') + '</option>' + hrs.map(function (t) { return '<option' + (E.horario === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></label>' + erro('horario');
       h += '<p class="leg" style="margin-top:6px">Segunda a sexta das 8h às 18h, sábado das 8h às 16h e domingo das 8h às 12h. Sujeito à agenda: a Deusa confirma no WhatsApp.</p>';
     }
     h += '<div class="mapa-mini"><a class="mapa-link" href="img/mapa-docuras.png" target="_blank" rel="noopener" aria-label="Abrir o mapa em tamanho grande">' + mapaSVG() + '</a>' + '<a class="btns" style="margin-top:10px" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(CF.endereco) + '" target="_blank" rel="noopener">Abrir no Google Maps</a></div>';
@@ -755,7 +766,7 @@
     h += '<label class="aceite"><input type="checkbox" data-campo="enc.aceite"' + (E.aceite ? ' checked' : '') + '><span>Li e aceito: ' + esc(EN.politica) + '</span></label>' + erro('aceite');
     h += '<label class="aceite"><input type="checkbox" data-campo="enc.novidades"' + (E.novidades ? ' checked' : '') + '><span>Quero receber novidades e o cardápio da semana no WhatsApp (opcional).</span></label>';
     h += erro('geral') + '</div>';
-    h += '<div class="barra"><div class="in"><div class="tot"><span style="font-weight:700">Sinal de 50%</span><b>' + brl(tot * EN.sinal) + '</b></div><button type="button" class="btnp" data-acao="enviar">Enviar pedido e combinar o sinal</button></div></div>';
+    h += '<div class="barra"><div class="in"><div class="tot"><span style="font-weight:700">Sinal de 50%</span><b>' + brl(tot * EN.sinal) + '</b></div><button type="button" class="btnp" data-acao="enviar">' + (!festas && encEmCimaDaHora(E.data) ? 'Enviar orçamento pelo WhatsApp' : 'Enviar pedido e combinar o sinal') + '</button></div></div>';
     return h;
   }
 
@@ -763,8 +774,10 @@
     var u = ultimoPedido(), h = '<div class="tela">';
     if (!u) return h + '<p class="lead" style="margin-top:20px">Nenhum pedido recente.</p><button type="button" class="btns largo" data-acao="voltar">Voltar para a loja</button></div>';
     h += '<div class="ok" aria-hidden="true"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>';
-    h += '<h1 class="tt" style="text-align:center;margin-top:16px"><b>Pedido enviado</b><span class="pt">.</span></h1>';
-    h += '<p class="lead" style="text-align:center">Agora é só combinar o sinal de ' + brl(u.total * EN.sinal) + ' no WhatsApp. A Deusa confirma o pedido depois do sinal.</p>';
+    h += '<h1 class="tt" style="text-align:center;margin-top:16px"><b>' + (u.orcamento ? 'Orçamento enviado' : 'Pedido enviado') + '</b><span class="pt">.</span></h1>';
+    h += u.orcamento
+      ? '<p class="lead" style="text-align:center">Como a data está próxima, a Deusa vai conferir a agenda e responder no WhatsApp. Só depois dessa confirmação você paga o sinal de ' + brl(u.total * EN.sinal) + '.</p>'
+      : '<p class="lead" style="text-align:center">Agora é só combinar o sinal de ' + brl(u.total * EN.sinal) + ' no WhatsApp. A Deusa confirma o pedido depois do sinal.</p>';
     h += '<div class="aviso" style="margin-top:20px">' + u.linhas.map(esc).join('<br>') + '<br>Retirada ' + esc(u.retirada) + '<br>' + esc(CF.endereco) + '<br>Código: ' + esc(u.id) + '</div>';
     h += '<a class="btnp verde" style="margin-top:20px" href="https://wa.me/' + CF.whatsapp + '?text=' + encodeURIComponent(u.msg) + '" target="_blank" rel="noopener" data-zap="pedido_de_novo">Abrir o WhatsApp de novo</a>';
     return h + '<button type="button" class="btns largo" style="margin-top:12px" data-acao="voltar">Voltar para a loja</button></div>';
@@ -814,14 +827,13 @@
   }
 
   function enviarPedido() {
-    var c = st.carrinho, E = st.enc, er = {}, festas = c.tipo === 'festas', retirada;
+    var c = st.carrinho, E = st.enc, er = {}, festas = c.tipo === 'festas', retirada, urg = !festas && encEmCimaDaHora(E.data);
     if (festas) {
       if (!E.festaData) er.data = 'Escolha o dia.';
       if (!E.janela) er.horario = 'Escolha o horário.';
       retirada = E.festaData ? byId(FE.datas.map(function (d) { return { id: d.iso, r: d.rotulo }; }), E.festaData).r + ', ' + E.janela : '';
     } else {
-      var min = diasUteisDepois(hojeISO(), EN.diasUteisMinimos);
-      if (!E.data) er.data = 'Escolha o dia.'; else if (E.data < min) er.data = 'O primeiro dia disponível é ' + dataBR(min) + '.';
+      if (!E.data) er.data = 'Escolha o dia.'; else if (E.data < hojeISO()) er.data = 'Escolha um dia a partir de hoje.';
       if (!E.horario) er.horario = 'Escolha o horário.';
       retirada = E.data ? cap(DIAS[dowIso(E.data)]) + ', ' + dataBR(E.data) + ' às ' + E.horario : '';
     }
@@ -830,9 +842,10 @@
     st.erros = er;
     if (Object.keys(er).length) { render(); focarErro(); return; }
     salvarCliente();
-    var tot = totalCarrinho(), id = (festas ? 'FES' : 'ENC') + Date.now().toString(36).slice(-5).toUpperCase();
+    var tot = totalCarrinho(), id = (festas ? 'FES' : urg ? 'ORC' : 'ENC') + Date.now().toString(36).slice(-5).toUpperCase();
     var linhas = c.itens.map(function (i) { return (i.unid ? i.qtd + ' ' : i.qtd + 'x ') + i.nome + (i.detalhe ? ' (' + i.detalhe + ')' : '') + ': ' + brl(i.preco * i.qtd); });
-    var msg = ['Olá! Fiz um pedido pelo site.', 'Código: ' + id, ''].concat(linhas).concat(['', 'Total: ' + brl(tot), 'Sinal de 50%: ' + brl(tot * EN.sinal), 'Retirada: ' + retirada, 'Nome: ' + st.cliente.nome.trim(), '', 'Li e aceito a política de cancelamento.']);
+    var abertura = urg ? ['Olá! Fiz um orçamento pelo site para uma data próxima.', 'Sei que precisa da confirmação de vocês por aqui antes de valer.', 'Código: ' + id, ''] : ['Olá! Fiz um pedido pelo site.', 'Código: ' + id, ''];
+    var msg = abertura.concat(linhas).concat(['', 'Total: ' + brl(tot), 'Sinal de 50%: ' + brl(tot * EN.sinal), 'Retirada: ' + retirada, 'Nome: ' + st.cliente.nome.trim(), '', 'Li e aceito a política de cancelamento.']);
     if (c.itens.some(function (i) { return i.topo; })) msg.push('Quero orçamento de topo de bolo. Vou mandar a referência.');
     if (c.itens.some(function (i) { return i.avaliar; })) msg.push('Tenho decoração por foto ou outra cor para avaliar.');
     msg = msg.join('\n');
@@ -848,10 +861,10 @@
         itens: linhas.join(' | '), subtotal: tot, desconto: 0, total: tot, sinal: tot * EN.sinal, topo_bolo: topo });
     } else {
       track('cardapio', 'whatsapp_click', { codigo: id, total: tot, subtotal: tot, data_festa: E.data, hora_retirada: E.horario.replace('h', ':').replace(/:$/, ':00'),
-        itens: linhas.join(' | '), aceite_condicoes: 'sim', topo_bolo: topo });
+        itens: linhas.join(' | '), aceite_condicoes: 'sim', topo_bolo: topo, orcamento: urg ? 'sim' : 'nao' });
     }
     window.open('https://wa.me/' + CF.whatsapp + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
-    S.set('dd_ultimo', { id: id, em: Date.now(), total: tot, retirada: retirada, linhas: linhas, msg: msg, resumo: c.itens.length + (c.itens.length > 1 ? ' itens' : ' item') + ', retirada ' + retirada });
+    S.set('dd_ultimo', { id: id, orcamento: urg, em: Date.now(), total: tot, retirada: retirada, linhas: linhas, msg: msg, resumo: c.itens.length + (c.itens.length > 1 ? ' itens' : ' item') + ', retirada ' + retirada });
     st.carrinho = null; salvarCarrinho();
     st.enc = { data: '', horario: '', festaData: '', janela: '', aceite: false, novidades: false };
     location.hash = '#confirmado';
