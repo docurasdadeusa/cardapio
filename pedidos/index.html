@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Pedidos</title>
+<meta name="theme-color" content="#FFFFFF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pedidos">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" type="image/png" href="icone-180.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;background:#fff;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+*{-webkit-tap-highlight-color:transparent}
+button:active,a:active{opacity:.75}
+button:disabled{cursor:default}
+input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px solid #14B4DC;outline-offset:2px}
+[data-rolo]{-webkit-overflow-scrolling:touch}
+</style>
+</head>
+<body>
+<template id="molde">
+<div style="position: fixed; inset: 0; max-width: 560px; margin: 0 auto; overflow: hidden; background: #FFFFFF; color: #3A2220; font-family: Inter, 'Helvetica Neue', Arial, sans-serif; font-weight: 500; font-variant-numeric: lining-nums tabular-nums; display: flex; flex-direction: column"><sc-if value="{{ naEntrada }}">
+<form onSubmit="{{ entrar }}" style="flex: 1; overflow-y: auto; padding: calc(14px + env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px">
+<img src="/img/deusa-beijo.webp" alt="" width="150" height="150" style="display: block; background: #FBE3EC; border-radius: 50%">
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 32px; line-height: 38px; font-weight: 800; text-align: center">Pedidos da Deusa</h1>
+<label style="width: 100%; max-width: 340px"><span style="display: block; text-align: center; font-size: 19px; line-height: 28px; font-weight: 600; margin-bottom: 8px">Digite sua senha</span><input type="password" inputmode="numeric" autocomplete="current-password" maxlength="10" value="{{ senha }}" data-k="senha" onChange="{{ setSenha }}" style="font-family: inherit; color: #3A2220; width: 100%; box-sizing: border-box; border: 2px solid #CDBFBB; border-radius: 20px; background: #fff; text-align: center; font-size: 34px; letter-spacing: .25em; font-weight: 700; min-height: 72px; padding: 0 12px"></label>
+<sc-if value="{{ erroSenha }}"><p role="alert" style="margin: 0; font-size: 18px; line-height: 25px; font-weight: 600; color: #B81F55; text-align: center">{{ erroSenha }}</p></sc-if>
+<button type="submit" style="font-family: inherit; color: #fff; background: #3A2220; border: 0; border-radius: 999px; min-height: 64px; width: 100%; max-width: 340px; font-size: 20px; font-weight: 700; cursor: pointer">{{ txtEntrar }}</button>
+</form>
+</sc-if>
+<sc-if value="{{ carregando }}">
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px"><img src="/img/deusa-beijo.webp" alt="" width="150" height="150" style="display: block; background: #FBE3EC; border-radius: 50%"><p style="margin: 0; font-size: 20px; font-weight: 600; text-align: center">{{ txtCarregando }}</p><sc-if value="{{ falhou }}"><button onClick="{{ atualizar }}" style="font-family: inherit; color: #3A2220; background: none; border: 0; padding: 0; min-height: 44px; font-size: 18px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer">Tentar de novo</button></sc-if></div>
+</sc-if>
+
+
+<sc-if value="{{ naLista }}">
+<div data-rolo="lista" style="flex: 1; min-height: 0; overflow-y: auto; font-family: Inter, 'Helvetica Neue', Arial, sans-serif">
+<div style="min-height: 100dvh; box-sizing: border-box; padding: calc(14px + env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 24px; line-height: 28px; font-weight: 800">{{ dataHoje }}</h1>
+<p style="margin: 0; font-size: 17px; line-height: 22px; font-weight: 500; color: #6B504A"><b style="font-weight: 700; color: #3A2220">{{ somaOk }}</b> {{ somaTxt }}</p>
+<div style="display: grid; grid-template-columns: 1fr 1.5fr 1fr; border-bottom: 2px solid #EBE3E1; margin-top: 6px">
+<sc-for list="{{ abas }}" as="a">
+<button onClick="{{ a.toca }}" aria-pressed="{{ a.on }}" style="font-family: inherit; color: {{a.cor}}; background: none; border: 0; border-bottom: 5px solid {{a.traco}}; margin-bottom: -2px; padding: 0 2px 6px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0; cursor: pointer"><span style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 38px; line-height: 40px; font-weight: 800">{{ a.n }}</span><span style="font-size: 16px; line-height: 18px; font-weight: 500">{{ a.un }}</span><span style="font-size: 17px; line-height: 24px; font-weight: 700; white-space: nowrap">{{ a.nome }}</span></button>
+</sc-for>
+</div>
+<sc-if value="{{ temVal }}">
+<button onClick="{{ verVal }}" style="font-family: inherit; color: #3A2220; text-align: left; background: none; border: 0; padding: 0; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer"><span style="font-size: 18px; line-height: 24px; font-weight: 500">{{ txtVal }}</span><span style="font-size: 18px; line-height: 24px; font-weight: 700; color: #B81F55; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap">{{ verValTxt }}</span></button>
+</sc-if>
+<sc-if value="{{ semVal }}">
+<p style="margin: 0; font-size: 18px; line-height: 48px; font-weight: 500; color: #6B504A">Nenhum pedido para validar</p>
+</sc-if>
+<sc-if value="{{ vendoTodos }}">
+<input aria-label="Buscar pelo nome do cliente" placeholder="Buscar pelo nome" value="{{ busca }}" data-k="busca" onChange="{{ setBusca }}" style="font-family: inherit; color: #3A2220; font-size: 18px; font-weight: 500; height: 56px; flex: none; box-sizing: border-box; padding: 0 16px; border: 2px solid #B98D9B; border-radius: 18px; background: #fff">
+</sc-if>
+<sc-if value="{{ tituloLista }}"><h2 style="margin: 4px 0 6px; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 24px; line-height: 30px; font-weight: 800">{{ tituloLista }}</h2></sc-if>
+<sc-for list="{{ primeiros }}" as="p">
+<article style="border: 2px solid #EBC6D3; border-radius: 24px; padding: 14px 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; flex: {{p.flex}}; max-height: {{p.maxh}}; background: #fff">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; height: 30px"><span style="font-size: 18px; line-height: 24px; font-weight: 700; color: {{p.corStatus}}">{{ p.statusTxt }}</span><button onClick="{{ p.abre }}" style="font-family: inherit; color: #3A2220; background: none; border: 0; padding: 0; height: 48px; flex: none; font-size: 17px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer">Ver detalhes</button></div>
+<div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 12px">
+<div style="min-width: 0"><div style="font-size: 16px; line-height: 19px; font-weight: 500; color: #6B504A">Data</div><div style="font-size: 21px; line-height: 26px; font-weight: 700">{{ p.dataTxt }}</div></div>
+<div style="min-width: 0"><div style="font-size: 16px; line-height: 19px; font-weight: 500; color: #6B504A">Hora</div><div style="font-size: 21px; line-height: 26px; font-weight: 700">{{ p.horaTxt }}</div></div>
+</div>
+<div style="min-width: 0"><div style="font-size: 16px; line-height: 19px; font-weight: 500; color: #6B504A">Cliente</div><div style="font-size: 21px; line-height: 26px; font-weight: 700">{{ p.nome }}</div></div>
+<div><div style="font-size: 16px; line-height: 19px; font-weight: 500; color: #6B504A">Pedido</div>
+<sc-for list="{{ p.linhas }}" as="l"><div style="font-size: {{l.fs}}; line-height: 25px; font-weight: {{l.fw}}; margin-top: {{l.mt}}">{{ l.t }}</div></sc-for></div>
+<div style="border-top: 2px solid #F3DDE4; padding-top: 8px">
+<div style="font-size: 24px; line-height: 29px; font-weight: 700; color: {{p.corPag}}">{{ p.pagGrande }}</div>
+<div style="font-size: 18px; line-height: 23px; font-weight: 500; color: #6B504A">{{ p.pagLinha }}</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<button onClick="{{ p.zap }}" aria-label="{{ p.zapLabel }}" style="font-family: inherit; border: 0; border-radius: 999px; min-height: 54px; padding: 0 8px; font-size: 18px; font-weight: 700; cursor: pointer; color: #fff; background: #1F7A44">WhatsApp</button>
+<button onClick="{{ p.passo }}" style="font-family: inherit; border: 0; border-radius: 999px; min-height: 54px; padding: 0 8px; font-size: 18px; font-weight: 700; cursor: pointer; color: #fff; background: #3A2220">{{ p.passoTxt }}</button>
+</div>
+</article>
+</sc-for>
+<sc-if value="{{ vazio }}"><div style="padding: 24px 20px; border-radius: 24px; background: #F7F2F1; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 21px; line-height: 28px; font-weight: 700">{{ vazioTit }}</div>
+<div style="font-size: 18px; line-height: 27px; font-weight: 500">{{ vazioTxt }}</div>
+<sc-if value="{{ temProx }}"><button onClick="{{ abreProx }}" style="font-family: inherit; color: #3A2220; background: none; border: 0; padding: 0; min-height: 44px; font-size: 18px; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 4px; cursor: pointer">Ver esse pedido</button></sc-if>
+</div></sc-if>
+<sc-if value="{{ temOutros }}"><button onClick="{{ descer }}" style="font-family: inherit; color: #3A2220; background: none; border: 0; margin-top: auto; min-height: 44px; flex: none; font-size: 18px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer">{{ txtOutros }}<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></button></sc-if>
+<sc-if value="{{ semOutros }}"><button onClick="{{ verMais }}" style="font-family: inherit; color: #3A2220; background: #fff; border: 2px solid #3A2220; border-radius: 999px; min-height: 58px; flex: none; margin-top: auto; font-size: 18px; font-weight: 700; cursor: pointer">{{ txtMais }}</button></sc-if>
+</div>
+<sc-if value="{{ temOutros }}">
+<div style="padding: 0 16px 14px; display: flex; flex-direction: column; gap: 14px">
+<sc-for list="{{ outros }}" as="p">
+<article style="border: 2px solid #EBC6D3; border-radius: 24px; padding: 14px 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; flex: {{p.flex}}; max-height: {{p.maxh}}; background: #fff">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; height: 30px"><span style="font-size: 18px; line-height: 24px; font-weight: 700; color: {{p.corStatus}}">{{ p.statusTxt }}</span><button onClick="{{ p.abre }}" style="font-family: inherit; color: #3A2220; background: none; border: 0; padding: 0; height: 48px; flex: none; font-size: 17px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer">Ver detalhes</button></div>
+<div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 12px">
+<div style="min-width: 0"><div style="font-size: 16px; line-height: 19px; font-weight: 500; color: #6B504A">Data</div><div style="font-size: 21px; line-height: 26px; font-weight: 700">{{ p.dataTxt }}</div></div>
+<div style="min-width: 0"><div style="font-size: 16px; line-height: 19px; font-weight: 500; color: #6B504A">Hora</div><div style="font-size: 21px; line-height: 26px; font-weight: 700">{{ p.horaTxt }}</div></div>
+</div>
+<div style="min-width: 0"><div style="font-size: 16px; line-height: 19px; font-weight: 500; color: #6B504A">Cliente</div><div style="font-size: 21px; line-height: 26px; font-weight: 700">{{ p.nome }}</div></div>
+<div><div style="font-size: 16px; line-height: 19px; font-weight: 500; color: #6B504A">Pedido</div>
+<sc-for list="{{ p.linhas }}" as="l"><div style="font-size: {{l.fs}}; line-height: 25px; font-weight: {{l.fw}}; margin-top: {{l.mt}}">{{ l.t }}</div></sc-for></div>
+<div style="border-top: 2px solid #F3DDE4; padding-top: 8px">
+<div style="font-size: 24px; line-height: 29px; font-weight: 700; color: {{p.corPag}}">{{ p.pagGrande }}</div>
+<div style="font-size: 18px; line-height: 23px; font-weight: 500; color: #6B504A">{{ p.pagLinha }}</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<button onClick="{{ p.zap }}" aria-label="{{ p.zapLabel }}" style="font-family: inherit; border: 0; border-radius: 999px; min-height: 54px; padding: 0 8px; font-size: 18px; font-weight: 700; cursor: pointer; color: #fff; background: #1F7A44">WhatsApp</button>
+<button onClick="{{ p.passo }}" style="font-family: inherit; border: 0; border-radius: 999px; min-height: 54px; padding: 0 8px; font-size: 18px; font-weight: 700; cursor: pointer; color: #fff; background: #3A2220">{{ p.passoTxt }}</button>
+</div>
+</article>
+</sc-for>
+<button onClick="{{ verMais }}" style="font-family: inherit; color: #3A2220; background: #fff; border: 2px solid #3A2220; border-radius: 999px; min-height: 58px; flex: none; font-size: 18px; font-weight: 700; cursor: pointer">{{ txtMais }}</button>
+</div>
+</sc-if>
+<div style="padding: 10px 16px max(24px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 4px; align-items: center">
+<sc-if value="{{ temNatal }}"><button onClick="{{ verNatal }}" style="font-family: inherit; color: #3A2220; background: none; border: 0; padding: 0; min-height: 44px; font-size: 18px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; min-height: 52px; color: #B81F55">{{ txtNatal }}</button></sc-if>
+<button onClick="{{ atualizar }}" style="font-family: inherit; color: #3A2220; background: none; border: 0; padding: 0; min-height: 44px; font-size: 18px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; min-height: 52px">Atualizar pedidos</button>
+<button onClick="{{ sair }}" style="font-family: inherit; color: #3A2220; background: none; border: 0; padding: 0; min-height: 44px; font-size: 18px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; min-height: 48px; font-size: 16px; font-weight: 500; color: #6B504A">Sair deste celular</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ noDetalhe }}">
+<div data-rolo="det" style="flex: 1; min-height: 0; overflow-y: auto; padding: calc(14px + env(safe-area-inset-top)) 16px 16px; font-family: Inter, 'Helvetica Neue', Arial, sans-serif; display: flex; flex-direction: column; gap: 18px">
+<div>
+<div style="display: flex; justify-content: space-between">
+<button onClick="{{ voltar }}" style="font-family: inherit; color: #3A2220; background: none; border: 0; padding: 0; min-height: 44px; font-size: 18px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; display: flex; align-items: center; gap: 4px"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>Voltar</button>
+<button onClick="{{ editar }}" style="font-family: inherit; color: #3A2220; background: none; border: 0; padding: 0; min-height: 44px; font-size: 18px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer">Editar</button>
+</div>
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 31px; line-height: 35px; font-weight: 800">{{ o.quandoTxt }}</h1>
+<p style="margin: 3px 0 0; font-size: 20px; line-height: 26px; font-weight: 600">{{ o.nome }}<span style="font-weight: 500">{{ o.kitTxt }}</span><span style="font-weight: 500; color: #B81F55">{{ o.sitTxt }}</span></p>
+</div>
+<sc-if value="{{ o.obs }}"><div style="background: #FFE9A8; border-radius: 16px; padding: 10px 16px; font-size: 20px; line-height: 27px; font-weight: 700">{{ o.obs }}</div></sc-if>
+<sc-if value="{{ o.temBolo }}"><section>
+<h2 style="margin: 0 0 8px; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 29px; line-height: 34px; font-weight: 800">Bolo de {{ o.kg }} kg</h2>
+<div style="display: grid; grid-template-columns: {{o.colunas}}; gap: 14px; align-items: center">
+<sc-if value="{{ o.img }}"><button onClick="{{ ampliar }}" aria-label="Ver a foto maior" style="position: relative; padding: 0; border: 0; background: none; width: 178px; height: 178px; cursor: pointer"><img src="{{ o.img }}" alt="Foto do modelo do bolo" style="display: block; width: 178px; height: 178px; object-fit: contain; border-radius: 22px"><span style="position: absolute; right: 6px; bottom: 6px; width: 38px; height: 38px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="#3A2220" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5L21 21"></path></svg></span></button></sc-if>
+<sc-if value="{{ o.semImg }}"><div style="width: 178px; height: 178px; box-sizing: border-box; padding: 14px; border-radius: 22px; background: #F3EFEE; display: flex; flex-direction: column; justify-content: space-between"><span style="font-size: 18px; line-height: 24px; font-weight: 600">A foto está no WhatsApp</span><button onClick="{{ porFoto }}" style="font-family: inherit; color: #3A2220; background: #fff; border: 2px solid #3A2220; border-radius: 999px; min-height: 50px; font-size: 17px; font-weight: 700; cursor: pointer">Colocar foto</button></div></sc-if>
+<div style="min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<div><div style="font-size: 16px; line-height: 19px; font-weight: 500; color: #6B504A">Massa</div><div style="font-size: 20px; line-height: 24px; font-weight: 700">{{ o.massa }}</div></div>
+<div><div style="font-size: 16px; line-height: 19px; font-weight: 500; color: #6B504A">Sabor</div><div style="font-size: 20px; line-height: 24px; font-weight: 700">{{ o.sabor }}</div></div>
+<div><div style="font-size: 16px; line-height: 19px; font-weight: 500; color: #6B504A">Modelo</div><div style="font-size: 20px; line-height: 24px; font-weight: 700">{{ o.modelo }}</div></div>
+</div>
+</div>
+<sc-if value="{{ o.temCores }}"><div style="margin-top: 12px"><div style="font-size: 17px; line-height: 24px; font-weight: 600; color: {{o.corCor}}">{{ o.corTit }}</div><sc-for list="{{ o.cores }}" as="c"><div style="display: flex; align-items: center; gap: 12px; padding: 3px 0"><span style="width: 32px; height: 32px; flex: none; border-radius: 50%; background: {{c.hex}}; border: 2px solid #B98D9B"></span><span style="font-size: 20px; line-height: 26px; font-weight: 700">{{ c.n }}</span></div></sc-for></div></sc-if>
+<sc-if value="{{ o.topo }}"><div style="margin-top: 8px"><div style="font-size: 20px; line-height: 27px; font-weight: 700"><span style="font-size: 17px; font-weight: 500; color: #6B504A">Topo </span>{{ o.topo }}</div><sc-if value="{{ o.topoFalta }}"><div style="display: flex; align-items: center; justify-content: space-between; gap: 10px"><span style="font-size: 18px; line-height: 25px; font-weight: 600; color: #B81F55">Falta encomendar</span><button onClick="{{ topoOk }}" style="white-space: nowrap; font-family: inherit; color: #3A2220; background: none; border: 0; padding: 0; min-height: 44px; font-size: 18px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer">Já encomendei</button></div></sc-if></div></sc-if>
+</section></sc-if>
+<sc-for list="{{ o.prep }}" as="g"><section>
+<h2 style="margin: 0 0 4px; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 29px; line-height: 34px; font-weight: 800">{{ g.tit }}</h2>
+<sc-for list="{{ g.linhas }}" as="l"><div style="display: flex; align-items: baseline; gap: 10px; padding: 4px 0"><span style="width: {{l.w}}; flex: none; font-size: 22px; line-height: 28px; font-weight: 800">{{ l.q }}</span><span style="font-size: 20px; line-height: 28px; font-weight: 700">{{ l.n }}</span></div></sc-for>
+</section></sc-for>
+<div style="border-top: 2px solid #F3DDE4; padding-top: 4px; display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="font-size: 18px; line-height: 25px; font-weight: 500">{{ o.pagGrande }}</span><button onClick="{{ abrePag }}" style="font-family: inherit; color: #3A2220; background: none; border: 0; padding: 0; min-height: 44px; font-size: 18px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer">Pagamento</button></div>
+</div>
+<div style="padding: 12px 16px max(14px, env(safe-area-inset-bottom)); border-top: 1px solid #EBE3E1; background: #fff; font-family: Inter, 'Helvetica Neue', Arial, sans-serif; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<button onClick="{{ abreZap }}" style="font-family: inherit; border: 0; border-radius: 999px; min-height: 58px; padding: 0 8px; font-size: 18px; font-weight: 700; cursor: pointer; color: #fff; background: #1F7A44">WhatsApp</button>
+<button onClick="{{ passoDet }}" style="font-family: inherit; border: 0; border-radius: 999px; min-height: 58px; padding: 0 8px; font-size: 18px; font-weight: 700; cursor: pointer; color: #fff; background: #3A2220">{{ o.passoTxt }}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ editando }}">
+<div data-rolo="edt" style="flex: 1; min-height: 0; overflow-y: auto; padding: calc(14px + env(safe-area-inset-top)) 16px 20px; font-family: Inter, 'Helvetica Neue', Arial, sans-serif; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<button onClick="{{ sairEd }}" style="font-family: inherit; color: #3A2220; background: none; border: 0; padding: 0; min-height: 44px; font-size: 18px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; align-self: flex-start; display: flex; align-items: center; gap: 4px"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>Voltar</button>
+<h1 style="margin: -10px 0 0; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 31px; line-height: 35px; font-weight: 800">Editar pedido</h1>
+<div style="display: grid; gap: 12px; grid-template-columns: 1.6fr 1fr">
+<div style="min-width: 0"><span style="display: block; font-size: 16px; line-height: 20px; font-weight: 500; color: #6B504A; margin-bottom: 4px">Dia</span><button onClick="{{ e.abreCal }}" style="font-family: inherit; color: #3A2220; width: 100%; box-sizing: border-box; min-height: 54px; border: 2px solid #CDBFBB; border-radius: 16px; background: #fff; font-size: 19px; font-weight: 600; padding: 0 10px 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer"><span style="flex: 1; min-width: 0; line-height: 23px">{{ e.diaTxt }}</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="flex: none" fill="none" stroke="#6B504A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"></rect><path d="M4 10h16M8 3v4M16 3v4"></path></svg></button></div>
+<div style="min-width: 0"><span style="display: block; font-size: 16px; line-height: 20px; font-weight: 500; color: #6B504A; margin-bottom: 4px">Hora</span><button onClick="{{ e.abreHora }}" style="font-family: inherit; color: #3A2220; width: 100%; box-sizing: border-box; min-height: 54px; border: 2px solid #CDBFBB; border-radius: 16px; background: #fff; font-size: 19px; font-weight: 600; padding: 0 10px 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer"><span style="flex: 1; min-width: 0; line-height: 23px">{{ e.horaTxt }}</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="flex: none" fill="none" stroke="#6B504A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></button></div>
+<label style="display: block; min-width: 0; grid-column: span 2"><span style="display: block; font-size: 16px; line-height: 20px; font-weight: 500; color: #6B504A; margin-bottom: 4px">Cliente</span><input type="text" value="{{ e.nome }}" data-k="e.nome" onChange="{{ e.setNome }}" placeholder="" style="font-family: inherit; color: #3A2220; width: 100%; box-sizing: border-box; min-height: 54px; border: 2px solid #CDBFBB; border-radius: 16px; background: #fff; font-size: 19px; font-weight: 600; display: block; padding: 0 14px"></label>
+<label style="display: block; min-width: 0; grid-column: span 2"><span style="display: block; font-size: 16px; line-height: 20px; font-weight: 500; color: #6B504A; margin-bottom: 4px">WhatsApp</span><input type="tel" inputmode="tel" autocomplete="off" value="{{ e.tel }}" data-k="e.tel" onChange="{{ e.setTel }}" placeholder="" style="font-family: inherit; color: #3A2220; width: 100%; box-sizing: border-box; min-height: 54px; border: 2px solid #CDBFBB; border-radius: 16px; background: #fff; font-size: 19px; font-weight: 600; display: block; padding: 0 14px"></label>
+</div>
+</div>
+<sc-if value="{{ e.temBolo }}"><section>
+<h2 style="margin: 0 0 10px; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 26px; line-height: 31px; font-weight: 800">Bolo</h2>
+<div style="display: grid; gap: 12px; grid-template-columns: 1fr 1.9fr">
+<div style="min-width: 0"><span style="display: block; font-size: 16px; line-height: 20px; font-weight: 500; color: #6B504A; margin-bottom: 4px">Peso</span><button onClick="{{ e.abreKg }}" style="font-family: inherit; color: #3A2220; width: 100%; box-sizing: border-box; min-height: 54px; border: 2px solid #CDBFBB; border-radius: 16px; background: #fff; font-size: 19px; font-weight: 600; padding: 0 10px 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer"><span style="flex: 1; min-width: 0; line-height: 23px">{{ e.kg }} kg</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="flex: none" fill="none" stroke="#6B504A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></button></div>
+<div style="min-width: 0"><span style="display: block; font-size: 16px; line-height: 20px; font-weight: 500; color: #6B504A; margin-bottom: 4px">Sabor</span><button onClick="{{ e.abreSabor }}" style="font-family: inherit; color: #3A2220; width: 100%; box-sizing: border-box; min-height: 54px; border: 2px solid #CDBFBB; border-radius: 16px; background: #fff; font-size: 19px; font-weight: 600; padding: 0 10px 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer"><span style="flex: 1; min-width: 0; line-height: 23px">{{ e.sabor }}</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="flex: none" fill="none" stroke="#6B504A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></button></div>
+</div>
+<p style="margin: 6px 0 10px; font-size: 17px; line-height: 23px; font-weight: 500; color: #6B504A">Massa {{ e.massa }}</p>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="min-width: 0"><span style="display: block; font-size: 16px; line-height: 20px; font-weight: 500; color: #6B504A; margin-bottom: 4px">Modelo</span><button onClick="{{ e.abreModelo }}" style="font-family: inherit; color: #3A2220; width: 100%; box-sizing: border-box; min-height: 54px; border: 2px solid #CDBFBB; border-radius: 16px; background: #fff; font-size: 19px; font-weight: 600; padding: 0 10px 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer"><sc-if value="{{ e.img }}"><img src="{{ e.img }}" alt="" style="width: 62px; height: 62px; flex: none; object-fit: contain; border-radius: 12px; margin: 6px 0 6px -6px"></sc-if><span style="flex: 1; min-width: 0; line-height: 23px">{{ e.modelo }}</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="flex: none" fill="none" stroke="#6B504A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></button></div>
+<sc-if value="{{ e.temCores }}"><div style="display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr))"><sc-for list="{{ e.cores }}" as="c"><div style="min-width: 0"><span style="display: block; font-size: 16px; line-height: 20px; font-weight: 500; color: #6B504A; margin-bottom: 4px">{{ c.p }}</span><button onClick="{{ c.abre }}" style="font-family: inherit; color: #3A2220; width: 100%; box-sizing: border-box; min-height: 54px; border: 2px solid #CDBFBB; border-radius: 16px; background: #fff; font-size: 19px; font-weight: 600; padding: 0 10px 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer"><span style="width: 28px; height: 28px; flex: none; border-radius: 50%; border: 2px solid #B98D9B; background: {{c.hex}}; box-sizing: border-box"></span><span style="flex: 1; min-width: 0; line-height: 23px">{{ c.n }}</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="flex: none" fill="none" stroke="#6B504A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></button></div></sc-for></div></sc-if>
+<label style="display: block; min-width: 0"><span style="display: block; font-size: 16px; line-height: 20px; font-weight: 500; color: #6B504A; margin-bottom: 4px">Topo do bolo</span><input type="text" value="{{ e.topo }}" data-k="e.topo" onChange="{{ e.setTopo }}" placeholder="Sem topo" style="font-family: inherit; color: #3A2220; width: 100%; box-sizing: border-box; min-height: 54px; border: 2px solid #CDBFBB; border-radius: 16px; background: #fff; font-size: 19px; font-weight: 600; display: block; padding: 0 14px"></label>
+</div>
+</section></sc-if>
+<section>
+<h2 style="margin: 0 0 10px; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 26px; line-height: 31px; font-weight: 800">Doces e salgados</h2>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{ e.itens }}" as="it"><div style="display: flex; align-items: center; gap: 6px"><button onClick="{{ it.abre }}" style="font-family: inherit; color: #3A2220; width: 100%; box-sizing: border-box; min-height: 54px; border: 2px solid #CDBFBB; border-radius: 16px; background: #fff; font-size: 19px; font-weight: 600; flex: 1; min-width: 0; padding: 4px 8px 4px 12px; font-size: 18px; line-height: 21px; display: flex; align-items: center; justify-content: space-between; gap: 4px; text-align: left; cursor: pointer"><span style="min-width: 0">{{ it.n }}</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="flex: none" fill="none" stroke="#6B504A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></button><button onClick="{{ it.menos }}" aria-label="{{ it.menosL }}" style="font-family: inherit; color: #3A2220; width: 46px; height: 54px; flex: none; border: 0; border-radius: 16px; background: #F3EFEE; font-size: 26px; font-weight: 600; cursor: pointer">−</button><span style="width: 44px; flex: none; text-align: center; font-size: 22px; font-weight: 800">{{ it.q }}</span><button onClick="{{ it.mais }}" aria-label="{{ it.maisL }}" style="font-family: inherit; color: #3A2220; width: 46px; height: 54px; flex: none; border: 0; border-radius: 16px; background: #F3EFEE; font-size: 26px; font-weight: 600; cursor: pointer">+</button></div></sc-for>
+<sc-if value="{{ e.outros }}"><p style="margin: 0; font-size: 18px; line-height: 26px; font-weight: 500; color: #6B504A">Também neste pedido: {{ e.outros }}</p></sc-if><button onClick="{{ e.novo }}" style="font-family: inherit; color: #3A2220; background: none; border: 0; padding: 0; min-height: 44px; font-size: 18px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; align-self: flex-start">Adicionar doce ou salgado</button>
+</div>
+</section>
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 26px; line-height: 31px; font-weight: 800">Valor e recado</h2>
+<label style="display: block; min-width: 0"><span style="display: block; font-size: 16px; line-height: 20px; font-weight: 500; color: #6B504A; margin-bottom: 4px">Total do pedido, em R$</span><input type="text" inputmode="decimal" value="{{ e.total }}" data-k="e.total" onChange="{{ e.setTotal }}" placeholder="" style="font-family: inherit; color: #3A2220; width: 100%; box-sizing: border-box; min-height: 54px; border: 2px solid #CDBFBB; border-radius: 16px; background: #fff; font-size: 19px; font-weight: 600; display: block; padding: 0 14px"></label>
+<sc-if value="{{ e.avisoTotal }}"><p style="margin: -4px 0 0; font-size: 17px; line-height: 23px; font-weight: 600; color: #B81F55">Você mudou o pedido. Confira o total.</p></sc-if>
+<label style="display: block"><span style="display: block; font-size: 16px; line-height: 20px; font-weight: 500; color: #6B504A; margin-bottom: 4px">Atenção ou observação</span><textarea rows="2" value="{{ e.obs }}" data-k="e.obs" onChange="{{ e.setObs }}" placeholder="Ex.: alergia a amendoim" style="font-family: inherit; color: #3A2220; width: 100%; box-sizing: border-box; min-height: 54px; border: 2px solid #CDBFBB; border-radius: 16px; background: #fff; font-size: 19px; font-weight: 600; display: block; padding: 12px 14px; line-height: 25px; resize: none"></textarea></label>
+</section>
+<button onClick="{{ pedeCancelar }}" style="font-family: inherit; color: #3A2220; background: none; border: 0; padding: 0; min-height: 44px; font-size: 18px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; color: #B81F55">Cancelar este pedido</button>
+</div>
+<div style="padding: 12px 16px max(14px, env(safe-area-inset-bottom)); border-top: 1px solid #EBE3E1; background: #fff; display: flex; font-family: Inter, 'Helvetica Neue', Arial, sans-serif"><button onClick="{{ salvar }}" style="font-family: inherit; color: #fff; background: #3A2220; border: 0; border-radius: 999px; flex: 1; min-height: 58px; font-size: 19px; font-weight: 700; cursor: pointer">Salvar</button></div>
+</sc-if>
+
+<sc-if value="{{ zapAberto }}">
+<div style="position: absolute; inset: 0; background: rgba(58,34,32,.5); display: flex; flex-direction: column; justify-content: flex-end; font-family: Inter, 'Helvetica Neue', Arial, sans-serif">
+<div style="background: #fff; border-radius: 32px 32px 0 0; box-shadow: 0 -8px 30px rgba(58,34,32,.12); padding: 18px 16px max(24px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; max-height: 94%; overflow-y: auto; box-sizing: border-box">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px"><h2 style="margin: 0; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 26px; line-height: 32px; font-weight: 800">Mensagem para {{ o.primeiro }}</h2><button onClick="{{ fechaZap }}" style="font-family: inherit; color: #3A2220; background: none; border: 0; padding: 0; min-height: 44px; font-size: 18px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer">Fechar</button></div>
+<div style="display: grid; grid-template-columns: repeat({{colMsg}}, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ msgs }}" as="m"><button onClick="{{ m.escolhe }}" disabled="{{ m.trava }}" aria-pressed="{{ m.on }}" style="font-family: inherit; color: {{m.cor}}; background: {{m.fundo}}; border: 2px solid {{m.borda}}; border-radius: 18px; min-height: 68px; padding: 4px; font-size: 18px; line-height: 22px; font-weight: 700; white-space: pre-line; cursor: pointer">{{ m.nome }}</button></sc-for>
+</div>
+<sc-if value="{{ jaTxt }}"><p style="margin: 0; font-size: 17px; line-height: 23px; font-weight: 600; color: #B81F55">{{ jaTxt }}</p></sc-if>
+<div style="background: #E6F2E9; border-radius: 20px; padding: 14px 16px; font-size: 18px; line-height: 25px; font-weight: 500; white-space: pre-line">{{ msgTxt }}</div>
+<sc-if value="{{ o.telOk }}"><a href="{{ zapUrl }}" target="_blank" rel="noopener" onClick="{{ mandar }}" style="color: #fff; background: #1F7A44; border-radius: 999px; min-height: 60px; flex: none; font-size: 19px; font-weight: 700; display: flex; align-items: center; justify-content: center; text-decoration: none">Abrir no WhatsApp</a><a href="{{ zapSo }}" target="_blank" rel="noopener" onClick="{{ fechaZap }}" style="font-family: inherit; color: #3A2220; background: none; border: 0; padding: 0; min-height: 44px; font-size: 18px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; flex: none; display: flex; align-items: center; justify-content: center">Abrir sem mensagem</a></sc-if><sc-if value="{{ o.telRuim }}"><p style="margin: 0; font-size: 18px; line-height: 25px; font-weight: 600; color: #B81F55">O celular deste cliente está incompleto.</p><button onClick="{{ corrigirTel }}" style="font-family: inherit; border: 0; cursor: pointer; color: #fff; background: #1F7A44; border-radius: 999px; min-height: 60px; flex: none; font-size: 19px; font-weight: 700; display: flex; align-items: center; justify-content: center; text-decoration: none; background: #3A2220">Corrigir o celular</button><a href="{{ zapSemTel }}" target="_blank" rel="noopener" onClick="{{ fechaZap }}" style="font-family: inherit; color: #3A2220; background: none; border: 0; padding: 0; min-height: 44px; font-size: 18px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; flex: none; display: flex; align-items: center; justify-content: center; text-align: center">Abrir e escolher o contato</a></sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ fotoAberta }}">
+<div style="position: absolute; inset: 0; background: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 16px; box-sizing: border-box; font-family: Inter, 'Helvetica Neue', Arial, sans-serif">
+<img src="{{ o.img }}" alt="Foto do modelo do bolo" style="display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: contain; border-radius: 24px">
+<button onClick="{{ fechaFoto }}" style="font-family: inherit; color: #fff; background: #3A2220; border: 0; border-radius: 999px; min-height: 58px; width: 100%; font-size: 18px; font-weight: 700; cursor: pointer">Fechar foto</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ calAberto }}">
+<div style="position: absolute; inset: 0; background: rgba(58,34,32,.5); display: flex; flex-direction: column; justify-content: flex-end; font-family: Inter, 'Helvetica Neue', Arial, sans-serif">
+<div style="background: #fff; border-radius: 32px 32px 0 0; box-shadow: 0 -8px 30px rgba(58,34,32,.12); padding: 18px 14px max(24px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px"><h2 style="margin: 0; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 26px; line-height: 32px; font-weight: 800">Escolha o dia</h2><button onClick="{{ fechaFolha }}" style="font-family: inherit; color: #3A2220; background: none; border: 0; padding: 0; min-height: 44px; font-size: 18px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer">Fechar</button></div>
+<div style="display: flex; align-items: center; justify-content: space-between"><button onClick="{{ mesMenos }}" aria-label="Mês anterior" style="width: 52px; height: 52px; border: 0; background: none; color: #3A2220; cursor: pointer"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><span style="font-size: 21px; font-weight: 700">{{ mesTxt }}</span><button onClick="{{ mesMais }}" aria-label="Próximo mês" style="width: 52px; height: 52px; border: 0; background: none; color: #3A2220; cursor: pointer"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button></div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px">
+<sc-for list="{{ semana }}" as="w"><span style="text-align: center; font-size: 16px; line-height: 26px; font-weight: 500; color: #6B504A">{{ w }}</span></sc-for>
+<sc-for list="{{ dias }}" as="x"><button onClick="{{ x.toca }}" disabled="{{ x.trava }}" aria-label="{{ x.rot }}" style="font-family: inherit; visibility: {{x.vis}}; color: {{x.cor}}; background: {{x.fundo}}; border: 2px solid {{x.borda}}; border-radius: 16px; height: 52px; padding: 0; font-size: 21px; line-height: 24px; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer">{{ x.n }}<span style="width: 7px; height: 7px; border-radius: 50%; background: {{x.ponto}}"></span></button></sc-for>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 24px; font-weight: 500; color: #6B504A; display: flex; align-items: center; gap: 8px"><span style="width: 9px; height: 9px; border-radius: 50%; background: #D92B68"></span>Dia que já tem pedido</p>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ listaAberta }}">
+<div style="position: absolute; inset: 0; background: rgba(58,34,32,.5); display: flex; flex-direction: column; justify-content: flex-end; font-family: Inter, 'Helvetica Neue', Arial, sans-serif">
+<div style="background: #fff; border-radius: 32px 32px 0 0; box-shadow: 0 -8px 30px rgba(58,34,32,.12); padding: 18px 16px 0; max-height: 84%; display: flex; flex-direction: column; gap: 6px; box-sizing: border-box">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none"><h2 style="margin: 0; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 26px; line-height: 32px; font-weight: 800">{{ listaTit }}</h2><button onClick="{{ fechaFolha }}" style="font-family: inherit; color: #3A2220; background: none; border: 0; padding: 0; min-height: 44px; font-size: 18px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer">Fechar</button></div>
+<div data-rolo="folha" style="overflow-y: auto; min-height: 0; padding-bottom: max(24px, env(safe-area-inset-bottom))">
+<sc-for list="{{ opcoes }}" as="q">
+<sc-if value="{{ q.grupo }}"><div style="font-size: 17px; line-height: 24px; font-weight: 500; color: #6B504A; padding: 14px 0 4px">{{ q.grupo }}</div></sc-if>
+<button onClick="{{ q.toca }}" aria-pressed="{{ q.on }}" style="font-family: inherit; color: #3A2220; width: 100%; min-height: 58px; padding: 6px 4px; border: 0; border-bottom: 1px solid #EBE3E1; background: none; display: flex; align-items: center; gap: 14px; text-align: left; cursor: pointer"><sc-if value="{{ q.img }}"><img src="{{ q.img }}" alt="" style="width: 84px; height: 84px; flex: none; object-fit: contain; border-radius: 16px"></sc-if><sc-if value="{{ q.hex }}"><span style="width: 40px; height: 40px; flex: none; border-radius: 50%; border: 2px solid #B98D9B; background: {{q.hex}}; box-sizing: border-box"></span></sc-if><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 20px; line-height: 25px; font-weight: 700">{{ q.nome }}</span><sc-if value="{{ q.sub }}"><span style="display: block; font-size: 17px; line-height: 22px; font-weight: 500; color: #6B504A">{{ q.sub }}</span></sc-if></span><sc-if value="{{ q.on }}"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" style="flex: none" fill="none" stroke="#1F7A44" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if></button>
+</sc-for>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ pagAberto }}">
+<div style="position: absolute; inset: 0; background: rgba(58,34,32,.5); display: flex; flex-direction: column; justify-content: flex-end; font-family: Inter, 'Helvetica Neue', Arial, sans-serif">
+<div style="background: #fff; border-radius: 32px 32px 0 0; box-shadow: 0 -8px 30px rgba(58,34,32,.12); padding: 26px 20px max(24px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px">
+<div><h2 style="margin: 0; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 26px; line-height: 32px; font-weight: 800">{{ o.pagGrande }}</h2><p style="margin: 4px 0 0; font-size: 18px; line-height: 26px; font-weight: 500; color: #6B504A">{{ o.pagLinha }}</p></div>
+<sc-if value="{{ o.deve }}"><div style="display: flex; flex-direction: column; gap: 14px">
+<div style="font-size: 18px; line-height: 24px; font-weight: 600">Como pagou?</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px"><sc-for list="{{ formas }}" as="f"><button onClick="{{ f.toca }}" aria-pressed="{{ f.on }}" style="font-family: inherit; color: #3A2220; min-height: 54px; border-radius: 18px; border: 3px solid {{f.bordaP}}; background: #fff; font-size: 18px; font-weight: 700; cursor: pointer">{{ f.nome }}</button></sc-for></div>
+<sc-if value="{{ o.semSinal }}"><button onClick="{{ sinal }}" style="font-family: inherit; border: 0; border-radius: 999px; min-height: 58px; padding: 0 8px; font-size: 18px; font-weight: 700; cursor: pointer; color: #3A2220; background: #F3EFEE">Pagou metade, {{ o.metadeTxt }}</button></sc-if>
+<button onClick="{{ tudo }}" style="font-family: inherit; border: 0; border-radius: 999px; min-height: 58px; padding: 0 8px; font-size: 18px; font-weight: 700; cursor: pointer; color: #fff; background: #3A2220">Pagou tudo, {{ o.faltaTxt }}</button><sc-if value="{{ outroFechado }}"><button onClick="{{ abreOutro }}" style="font-family: inherit; color: #3A2220; background: none; border: 0; padding: 0; min-height: 44px; font-size: 18px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer">Outro valor</button></sc-if><sc-if value="{{ outroAberto }}"><div style="display: flex; gap: 8px"><input aria-label="Valor recebido" placeholder="Valor em R$" inputmode="decimal" value="{{ outro }}" data-k="outro" onChange="{{ setOutro }}" style="font-family: inherit; color: #3A2220; flex: 1; min-width: 0; box-sizing: border-box; min-height: 58px; border: 2px solid #CDBFBB; border-radius: 18px; background: #fff; font-size: 20px; font-weight: 600; padding: 0 16px"><button onClick="{{ pagaOutro }}" style="font-family: inherit; color: #fff; background: #3A2220; border: 0; border-radius: 18px; min-height: 58px; padding: 0 20px; font-size: 18px; font-weight: 700; cursor: pointer">Registrar</button></div></sc-if>
+</div></sc-if>
+<sc-if value="{{ o.reg }}"><div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 17px; line-height: 24px; font-weight: 500"><span>{{ o.reg }}</span><button onClick="{{ desfaz }}" style="font-family: inherit; color: #3A2220; background: none; border: 0; padding: 0; min-height: 48px; font-size: 18px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer">Desfazer</button></div></sc-if>
+<button onClick="{{ fechaPag }}" style="font-family: inherit; color: #3A2220; background: none; border: 0; padding: 0; min-height: 48px; font-size: 18px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer">Fechar</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ confAberta }}">
+<div style="position: absolute; inset: 0; background: rgba(58,34,32,.5); display: flex; flex-direction: column; justify-content: flex-end; font-family: Inter, 'Helvetica Neue', Arial, sans-serif">
+<div style="background: #fff; border-radius: 32px 32px 0 0; box-shadow: 0 -8px 30px rgba(58,34,32,.12); padding: 28px 20px max(24px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 26px; line-height: 32px; font-weight: 800">{{ confTit }}</h2>
+<sc-if value="{{ confTxt }}"><p style="margin: 0; font-size: 18px; line-height: 27px">{{ confTxt }}</p></sc-if>
+<sc-if value="{{ confForma }}"><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px"><sc-for list="{{ formas }}" as="f"><button onClick="{{ f.toca }}" aria-pressed="{{ f.on }}" style="font-family: inherit; color: #3A2220; min-height: 54px; border-radius: 18px; border: 3px solid {{f.bordaP}}; background: #fff; font-size: 18px; font-weight: 700; cursor: pointer">{{ f.nome }}</button></sc-for></div></sc-if>
+<button onClick="{{ confOk }}" style="font-family: inherit; border: 0; border-radius: 999px; min-height: 58px; padding: 0 8px; font-size: 18px; font-weight: 700; cursor: pointer; color: #fff; background: #3A2220">{{ confSim }}</button>
+<button onClick="{{ confNao }}" style="font-family: inherit; border: 0; border-radius: 999px; min-height: 58px; padding: 0 8px; font-size: 18px; font-weight: 700; cursor: pointer; color: #3A2220; background: #F3EFEE">{{ confNaoTxt }}</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ aviso }}">
+<div role="status" style="position: absolute; left: 16px; right: 16px; top: calc(10px + env(safe-area-inset-top)); pointer-events: none; box-shadow: 0 6px 24px rgba(58,34,32,.3); padding: 16px 18px; border-radius: 20px; background: #3A2220; color: #fff; font-size: 18px; line-height: 25px; font-weight: 600; text-align: center">{{ aviso }}</div>
+</sc-if>
+<sc-if value="{{ salvando }}"><div role="status" style="position: absolute; inset: 0; background: rgba(255,255,255,.72); display: flex; align-items: center; justify-content: center"><div style="background: #3A2220; color: #fff; border-radius: 999px; padding: 18px 28px; font-size: 20px; font-weight: 700">{{ salvando }}</div></div></sc-if>
+</div>
+</template>
+<div id="app"></div>
+<script src="config.js"></script>
+<script>
+(function () {
+'use strict';
+var MOTOR = window.PEDIDOS_MOTOR || '';
+var LS = { get: function (k) { try { return JSON.parse(localStorage.getItem('dp_' + k)); } catch (e) { return null; } }, set: function (k, v) { try { v === null ? localStorage.removeItem('dp_' + k) : localStorage.setItem('dp_' + k, JSON.stringify(v)); } catch (e) { } } };
+var chave = LS.get('chave'), D = chave ? LS.get('dados') : null, FOTOS = {}, ultimo = 0, relogio;
+var S = { tela: 'lista', id: '', aba: 'Hoje', busca: '', conf: '', pag: false, zap: false, foto: false, msg: '', forma: 'Pix', draft: null, folha: null, mes: 0, aviso: '', salvando: '', senha: '', erroSenha: '', entrando: false, falhou: '', desfazer: null, outro: null };
+
+/* ---------- desenho: molde + valores ---------- */
+var molde = document.getElementById('molde').content, app = document.getElementById('app');
+function pega(c, v) { return c.trim().split('.').reduce(function (a, k) { return a == null ? a : a[k]; }, v); }
+function troca(t, v) { return t.replace(/\{\{(.*?)\}\}/g, function (m, k) { var x = pega(k, v); return x == null ? '' : x; }); }
+function monta(no, v, out) {
+  no.childNodes.forEach(function (c) {
+    if (c.nodeType === 3) { out.appendChild(document.createTextNode(troca(c.textContent, v))); return; }
+    if (c.nodeType !== 1) return;
+    var g = c.localName;
+    if (g === 'sc-if') { if (pega(c.getAttribute('value').slice(2, -2), v)) monta(c, v, out); return; }
+    if (g === 'sc-for') { (pega(c.getAttribute('list').slice(2, -2), v) || []).forEach(function (x) { var w = Object.create(v); w[c.getAttribute('as')] = x; monta(c, w, out); }); return; }
+    var e = c.cloneNode(false), val;
+    Array.prototype.slice.call(c.attributes).forEach(function (a) {
+      var so = a.value.match(/^\{\{([^}]*)\}\}$/);
+      if (/^on/.test(a.name)) { e.removeAttribute(a.name); var f = pega(so[1], v); if (f) e.addEventListener(a.name === 'onchange' ? 'input' : a.name.slice(2), f); }
+      else if (so && a.name === 'disabled') { if (!pega(so[1], v)) e.removeAttribute('disabled'); }
+      else if (so && a.name === 'value') { val = pega(so[1], v); e.removeAttribute('value'); }
+      else e.setAttribute(a.name, troca(a.value, v));
+    });
+    monta(c, v, e);
+    if (val !== undefined) e.value = val == null ? '' : val;
+    out.appendChild(e);
+  });
+}
+function chaveRolo(e) { return e.dataset.rolo + '|' + S.tela + '|' + (e.dataset.rolo === 'lista' ? S.aba : e.dataset.rolo === 'folha' ? (S.folha && S.folha.campo) : S.id); }
+var rolos = {};
+function desenha() {
+  var at = document.activeElement, foco = at && at.dataset && at.dataset.k, ini, fim;
+  if (foco) { try { ini = at.selectionStart; fim = at.selectionEnd; } catch (e) { } }
+  app.querySelectorAll('[data-rolo]').forEach(function (e) { rolos[e.dataset.ch] = e.scrollTop; });
+  var f = document.createDocumentFragment();
+  monta(molde, valores(), f);
+  app.textContent = ''; app.appendChild(f);
+  var vivos = {};
+  app.querySelectorAll('[data-rolo]').forEach(function (e) { var k = chaveRolo(e); e.dataset.ch = k; vivos[k] = 1; if (rolos[k]) e.scrollTop = rolos[k]; });
+  Object.keys(rolos).forEach(function (k) { if (!vivos[k] && k.indexOf('lista|') !== 0) delete rolos[k]; });
+  if (foco) { var n = app.querySelector('[data-k="' + foco + '"]'); if (n) { n.focus(); try { n.setSelectionRange(ini, fim); } catch (e) { } } }
+}
+function poe(x) { Object.assign(S, x); desenha(); }
+function avisa(t, ms) { clearTimeout(relogio); S.aviso = t; desenha(); relogio = setTimeout(function () { S.aviso = ''; desenha(); }, ms || 3200); }
+
+/* ---------- conversa com a planilha ---------- */
+function chama(acao, x) {
+  var c = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (c) c.abort(); }, 45000);
+  return fetch(MOTOR, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ acao: acao, chave: chave }, x)), signal: c ? c.signal : undefined })
+    .then(function (r) { return r.json(); })
+    .then(function (r) { clearTimeout(t); if (r.sair) { saiu(); throw new Error(r.erro); } if (!r.ok) throw new Error(r.erro || 'Não deu certo agora. Tente de novo.'); if (r.dados) { D = r.dados; LS.set('dados', D); ultimo = Date.now(); } return r; },
+      function () { clearTimeout(t); throw new Error('Sem conexão. Confira a internet e tente de novo.'); });
+}
+function saiu() { chave = null; D = null; LS.set('chave', null); LS.set('dados', null); FOTOS = {}; Object.assign(S, { tela: 'lista', id: '', aba: 'Hoje', conf: '', pag: false, zap: false, foto: false, draft: null, folha: null, senha: '', salvando: '', desfazer: null }); desenha(); }
+/** Faz uma ação e mostra o resultado. Um toque de cada vez. */
+function faz(acao, x, ok, depois) {
+  if (S.salvando) return;
+  poe({ salvando: 'Salvando...' });
+  chama(acao, x).then(function (r) {
+    S.salvando = '';
+    if (r.id && r.id !== S.id) { if (FOTOS[S.id]) FOTOS[r.id] = FOTOS[S.id]; S.id = r.id; }
+    if (r.desfazer) S.desfazer = r.desfazer;
+    if (depois) depois(r);
+    if (ok) avisa(ok); else desenha();
+  }).catch(function (e) { S.salvando = ''; avisa(e.message, 5000); });
+}
+function atualiza(quieto) {
+  if (!chave) return;
+  if (!quieto) S.salvando = D ? 'Atualizando...' : '';
+  S.falhou = ''; desenha();
+  chama('listar').then(function () { S.salvando = ''; if (quieto) desenha(); else avisa('Pedidos atualizados.'); })
+    .catch(function (e) { S.salvando = ''; if (!D) poe({ falhou: e.message }); else avisa(e.message, 5000); });
+}
+function parado() { return !S.salvando && !S.draft && S.tela !== 'editar' && !S.conf && !S.pag && !S.zap && !S.folha && !S.foto; }
+
+/* ---------- datas e textos ---------- */
+var DS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'], MS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+function dois(n) { return String(n).padStart(2, '0'); }
+function dia(iso) { var p = String(iso).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+function iso(d) { return d.getFullYear() + '-' + dois(d.getMonth() + 1) + '-' + dois(d.getDate()); }
+function hoje() { var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+function dist(x) { return x ? Math.round((dia(x) - hoje()) / 864e5) : null; }
+function maiu(t) { t = String(t || ''); return t.charAt(0).toUpperCase() + t.slice(1); }
+function dm(x) { return x.slice(8, 10) + '/' + x.slice(5, 7); }
+function diaLongo(x) { return DS[dia(x).getDay()] + ', ' + dm(x); }
+function diaCurto(x) { if (!x) return 'Sem data'; var d = dist(x); return (d === 0 ? 'Hoje' : d === 1 ? 'Amanhã' : d === -1 ? 'Ontem' : maiu(DS[dia(x).getDay()].slice(0, 3))) + ', ' + dm(x); }
+function hora(h) { return /^\d\d:\d\d$/.test(h || '') ? h.replace(/^0/, '').replace(':00', 'h').replace(':', 'h') : (h || ''); }
+function din(n) { n = Math.round((n || 0) * 100) / 100; return 'R$ ' + (n % 1 ? n.toFixed(2).replace('.', ',') : n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+/** Nome todo em maiúsculas fica com jeito de nome. */
+function nomeBonito(n) { return n === n.toUpperCase() && n.length > 3 ? n.toLowerCase().replace(/(^|\s)(\S)/g, function (m, a, b) { return a + b.toUpperCase(); }).replace(/\s(D[aeo]s?|E)\s/g, function (m) { return m.toLowerCase(); }) : n; }
+function asHoras(h) { return !h ? '' : /\sàs\s/.test(h) ? ', das ' + h : /^\d/.test(h) ? ', às ' + hora(h) : ', ' + h.toLowerCase(); }
+function num(t) { t = String(t || '').replace(/[^\d,.]/g, ''); if (t.indexOf(',') >= 0) t = t.replace(/\./g, '').replace(',', '.'); var n = parseFloat(t); return isNaN(n) ? NaN : n; }
+function kgTxt(k) { return String(k).replace('.', ','); }
+function fone(t) { return /^\d{11}$/.test(t) ? '(' + t.slice(0, 2) + ') ' + t.slice(2, 7) + ' ' + t.slice(7) : /^\d{10}$/.test(t) ? '(' + t.slice(0, 2) + ') ' + t.slice(2, 6) + ' ' + t.slice(6) : t; }
+function sem(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+function acha(l, id) { return (l || []).filter(function (x) { return x.id === id; })[0]; }
+function cat() { return (D && D.cat) || { sabores: [], modelos: [], cores: [], itens: [] }; }
+function corDe(id) { var c = acha(cat().cores, id); return c || { nome: id, hex: '#FFFFFF' }; }
+function imgDe(m) { return m && m.img ? (/^https?:/.test(m.img) ? m.img : '/' + m.img.replace(/^\//, '')) : ''; }
+var FOTO = { id: 'foto', nome: 'Foto do cliente', img: '', partes: [], ativo: true };
+function modelo(id) { return id === 'foto' ? FOTO : acha(cat().modelos, id); }
+
+/* ---------- um pedido pronto para a tela ---------- */
+function ver(p) {
+  var d = dist(p.data), falta = Math.max(0, Math.round((p.total - p.pago) * 100) / 100), deve = falta > 0.009;
+  var b = p.bolo, sab = b && acha(cat().sabores, b.saborId), massa = (sab && sab.massa) || '', mo = b && modelo(b.modelo);
+  var cores = b ? (b.cs || []).map(function (c) { var k = corDe(c[1]); return { n: c[0] + ': ' + k.nome, hex: k.hex }; }) : [];
+  var difere = !!(mo && mo.partes.length && JSON.stringify(b.cs) !== JSON.stringify(mo.partes));
+  var sal = p.itens.filter(function (i) { return i.tipo === 'Salgado'; }), doc = p.itens.filter(function (i) { return i.tipo === 'Doce'; });
+  var soma = function (l) { return l.reduce(function (n, i) { return n + i.q; }, 0); };
+  var grupo = function (l, nome) { return !l.length ? [] : l.length === 1 ? [{ tit: l[0].q + ' ' + l[0].n, linhas: [] }] : [{ tit: soma(l) + ' ' + nome, linhas: l.map(function (i) { return { q: i.q, w: '42px', n: i.n }; }) }]; };
+  var limpos = p.outros.map(function (x) { return x.replace(/^1x /, ''); });
+  var prep = (limpos.length ? [{ tit: p.natal ? 'Natal e Ano Novo' : p.kit || b ? 'Também no pedido' : 'Pedido', linhas: limpos.map(function (x) { var m = x.match(/^(\d+)x?\s+(?:un\.\s+)?(.+)$/); return m && !/^\d+ ?kg/i.test(x) ? { q: m[1], w: '42px', n: m[2] } : { q: '', w: '0px', n: x }; }) }] : []).concat(grupo(doc, 'doces'), grupo(sal, 'salgados'));
+  var kit = p.kit ? (/^kit/i.test(p.kit.nome) ? p.kit.nome : 'Kit ' + p.kit.nome) : '';
+  var ln = function (t, forte, mt) { return { t: t, fs: forte ? '21px' : '18px', fw: forte ? '700' : '500', mt: mt || '0' }; };
+  var massaTxt = massa ? 'Massa ' + (/^(baunilha|chocolate)/i.test(massa) ? 'de ' : '') + massa : '';
+  var resto = p.itens.length > 4 || p.kit ? (soma(sal) ? [soma(sal) + ' salgados'] : []).concat(soma(doc) ? [soma(doc) + ' doces'] : []) : p.itens.map(function (i) { return i.q + ' ' + i.n; });
+  resto = limpos.length > 4 ? limpos.slice(0, 3).concat('e mais ' + (limpos.length - 3) + (limpos.length === 4 ? ' item' : ' itens')).concat(resto) : limpos.concat(resto);
+  var linhas = (kit ? [ln(kit, true)] : []).concat(b ? [ln('Bolo de ' + kgTxt(b.kg) + ' kg', true)].concat(massaTxt ? [ln(massaTxt)] : [], [ln(b.sabor)]) : kit ? [] : [ln(p.natal ? 'Pedido de Natal' : sal.length && doc.length ? 'Doces e salgados' : sal.length ? 'Salgados' : doc.length ? 'Doces' : 'Pedido', true)]);
+  resto.forEach(function (x, i) { linhas.push(ln(x, false, b && !i ? '10px' : '0')); });
+  var st = p.st === 0 ? (d !== null && d < 0 ? 'Atrasado, falta validar' : !p.data ? 'Sem data, falta validar' : 'Falta validar') : d !== null && d < 0 ? 'Atrasado' : ['', 'Confirmado', 'Pronto'][p.st];
+  var img = FOTOS[p.id] || imgDe(mo), semImg = !!mo && mo.id === 'foto' && !FOTOS[p.id] && !p.foto;
+  return Object.assign({}, p, {
+    nome: nomeBonito(p.nome), d: d, falta: falta, deve: deve, primeiro: maiu(p.nome.split(' ')[0].toLowerCase()), dataTxt: diaCurto(p.data), horaTxt: hora(p.hora) || 'A combinar', quandoTxt: diaCurto(p.data) + asHoras(p.hora),
+    statusTxt: st, corStatus: p.st === 0 || (d !== null && d < 0) ? '#B81F55' : '#3A2220', corPag: deve ? '#B81F55' : '#1F7A44',
+    pagGrande: deve ? 'Falta receber ' + din(falta) : 'Tudo pago', pagLinha: 'Total ' + din(p.total) + (deve ? (p.pago ? ', pagou ' + din(p.pago) : ', ainda não pagou') : ''), faltaTxt: din(falta), metadeTxt: din(p.total / 2), semSinal: !p.pago,
+    passoTxt: ['Validar', 'Está pronto', 'Entreguei', ''][p.st] || '', linhas: linhas, prep: prep, kitTxt: kit ? ', ' + kit : '', sitTxt: p.st === 0 ? ', falta validar' : '',
+    temBolo: !!b, kg: b ? kgTxt(b.kg) : '', massa: maiu(massa) || 'Confirmar', sabor: b ? b.sabor : '', modelo: mo ? mo.nome : 'A combinar', img: img, semImg: semImg, colunas: img || semImg ? '178px minmax(0, 1fr)' : 'minmax(0, 1fr)',
+    cores: cores, temCores: cores.length > 0, corTit: difere ? 'Cores deste bolo, não siga a foto' : 'Cores deste bolo', corCor: difere ? '#B81F55' : '#6B504A', topo: p.topo ? p.topo.txt : '', topoFalta: !!(p.topo && p.topo.falta),
+    telRuim: !p.telOk, zapLabel: 'WhatsApp de ' + p.nome, reg: S.desfazer && S.desfazer.id === p.id ? 'Você registrou ' + din(S.desfazer.valor) : '',
+    abre: function () { abre(p.id); }, zap: function () { poe({ zap: true, msg: '', id: p.id }); },
+    passo: function () { if (p.st === 0) abre(p.id); else poe({ conf: p.st === 1 ? 'pronto' : 'entregue', id: p.id }); }
+  });
+}
+function abre(id) {
+  if (S.tela === 'lista') { try { history.pushState({ p: 1 }, ''); } catch (e) { } }
+  var p = acha(D.pedidos, id);
+  poe({ tela: 'detalhe', id: id, zap: false, outro: null });
+  if (p && p.foto && !FOTOS[id]) chama('foto', { id: id }).then(function (r) { if (r.foto) { FOTOS[id] = r.foto; desenha(); } }).catch(function () { });
+}
+function volta() { if (history.state && history.state.p) history.back(); else poe({ tela: 'lista' }); }
+window.addEventListener('popstate', function () {
+  if (S.salvando) { try { history.pushState({ p: 1 }, ''); } catch (e) { } return; }
+  if (S.tela === 'editar' || S.conf || S.pag || S.zap || S.folha || S.foto) {
+    try { history.pushState({ p: 1 }, ''); } catch (e) { }
+    if (S.folha) poe({ folha: null }); else if (S.conf) poe({ conf: '' }); else if (S.pag || S.zap || S.foto) poe({ pag: false, zap: false, foto: false }); else valores().sairEd();
+    return;
+  }
+  poe({ tela: 'lista' });
+});
+
+/* ---------- foto do cliente ---------- */
+function pedeFoto(id) {
+  var i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
+  i.onchange = function () {
+    var f = i.files && i.files[0]; if (!f) return;
+    var u = URL.createObjectURL(f), im = new Image();
+    im.onload = function () {
+      var m = Math.min(1, 1100 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.round(im.width * m); c.height = Math.round(im.height * m);
+      var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+      var dado = c.toDataURL('image/jpeg', 0.82);
+      faz('guardarFoto', { id: id, foto: dado }, 'Foto guardada.', function () { FOTOS[S.id] = dado; });
+    };
+    im.onerror = function () { avisa('Essa foto não abriu. Tente outra.', 4000); };
+    im.src = u;
+  };
+  i.click();
+}
+
+/* ---------- tudo que a tela mostra ---------- */
+function valores() {
+  if (!chave) return { naEntrada: true, senha: S.senha, setSenha: function (e) { S.senha = e.target.value; }, erroSenha: S.erroSenha, txtEntrar: S.entrando ? 'Entrando...' : 'Entrar', entrar: entrar };
+  if (!D) return { carregando: true, txtCarregando: S.falhou || 'Abrindo os pedidos...', falhou: !!S.falhou, atualizar: function () { atualiza(true); } };
+  var h = hoje(), todos = D.pedidos.filter(function (p) { return p.st < 3; }), gerais = todos.filter(function (p) { return !p.natal; }), natal = todos.filter(function (p) { return p.natal; });
+  var p = acha(todos, S.id);
+  if (!p && S.id) { S.id = ''; if (S.tela !== 'lista') { S.tela = 'lista'; S.draft = null; } S.conf = ''; S.pag = false; S.zap = false; S.foto = false; }
+  var o = p ? ver(p) : {}, dd = function (x) { return dist(x.data); };
+  var d3 = new Date(h.getTime()); d3.setDate(d3.getDate() + 3); var d4 = new Date(h.getTime()); d4.setDate(d4.getDate() + 4);
+  var defs = [['Hoje', 0, 0], ['Próximos 3 dias', 1, 3], ['Depois', 4, 99999]], def = defs.filter(function (x) { return x[0] === S.aba; })[0];
+  var noDia = function (x) { return gerais.filter(function (y) { var n = dd(y); return n !== null && n >= x[1] && n <= x[2]; }); };
+  var val = gerais.filter(function (x) { return x.st === 0; }), atr = gerais.filter(function (x) { return dd(x) !== null && dd(x) < 0; }), atrOk = atr.filter(function (x) { return x.st > 0; });
+  var atencao = val.concat(atrOk);
+  var base = S.aba === 'validar' ? atencao : S.aba === 'natal' ? natal : S.aba === 'todos' ? gerais.filter(function (x) { return sem(x.nome).indexOf(sem(S.busca)) >= 0; }) : noDia(def);
+  var ord = function (a, b) { return ((a.data || '0') + (a.hora || '')).localeCompare((b.data || '0') + (b.hora || '')); };
+  var antes = function (x) { var n = dd(x); return n !== null && n < 0 ? 1 : 0; };
+  var lista = base.slice().sort(function (a, b) { return S.aba === 'validar' && antes(a) !== antes(b) ? antes(a) - antes(b) : ord(a, b); }).map(ver), prim = lista.slice(0, 1).map(function (x) { return Object.assign(x, { flex: '1 0 auto', maxh: '520px' }); }), outros = lista.slice(1).map(function (x) { return Object.assign(x, { flex: 'none', maxh: 'none' }); });
+  var prox = def && gerais.filter(function (x) { return dd(x) !== null && dd(x) > def[2]; }).sort(ord)[0]; prox = prox && ver(prox);
+  var confirmados = gerais.filter(function (x) { return x.st > 0; });
+  var ir = function (a) { return function () { rolos['lista|lista|' + a] = 0; poe({ aba: a, busca: '' }); }; };
+  var r = {
+    naLista: S.tela === 'lista', noDetalhe: S.tela === 'detalhe' && !!p, editando: S.tela === 'editar' && !!p, zapAberto: S.zap && !!p, pagAberto: S.pag && !!p, fotoAberta: S.foto && !!o.img, confAberta: !!S.conf && !!p, aviso: S.aviso, salvando: S.salvando, o: o,
+    dataHoje: maiu(DS[h.getDay()]) + ', ' + h.getDate() + ' de ' + MS[h.getMonth()], somaOk: din(confirmados.reduce(function (n, x) { return n + x.total; }, 0)), somaTxt: confirmados.length === 1 ? 'em 1 pedido confirmado' : 'em pedidos confirmados',
+    abas: defs.map(function (x) { var n = noDia(x).length, on = S.aba === x[0]; return { nome: x[0], n: n, un: n === 1 ? 'pedido' : 'pedidos', on: on, cor: on ? '#B81F55' : '#3A2220', traco: on ? '#D92B68' : 'transparent', toca: ir(x[0]) }; }),
+    temVal: atencao.length > 0 && S.aba !== 'validar', semVal: !atencao.length, verVal: ir('validar'), verValTxt: atrOk.length ? 'Ver' : 'Validar',
+    txtVal: !atrOk.length ? (val.length === 1 ? '1 pedido para validar' : val.length + ' pedidos para validar') : [val.length ? val.length + ' para validar' : '', atrOk.length + (atrOk.length === 1 ? ' atrasado' : ' atrasados')].filter(String).join(', '),
+    vendoTodos: S.aba === 'todos', tituloLista: S.aba === 'validar' ? (atrOk.length ? 'Precisam de atenção' : 'Pedidos para validar') : S.aba === 'todos' ? 'Todos os pedidos' : S.aba === 'natal' ? 'Natal e Ano Novo' : '',
+    busca: S.busca, setBusca: function (e) { S.busca = e.target.value; desenha(); }, primeiros: prim, outros: outros, temOutros: outros.length > 0, semOutros: !outros.length, vazio: !lista.length,
+    txtOutros: 'Mais ' + outros.length + (outros.length === 1 ? ' pedido abaixo' : ' pedidos abaixo'), descer: function (e) { var c = e.currentTarget.closest('[data-rolo]'); if (c) c.scrollBy({ top: c.clientHeight - 60, behavior: 'smooth' }); },
+    vazioTit: S.aba === 'Hoje' ? 'Hoje não tem pedido' : def ? 'Não tem pedido nesses dias' : 'Nenhum pedido encontrado', temProx: !!prox, abreProx: prox ? prox.abre : null,
+    vazioTxt: prox ? 'O próximo é ' + (prox.d === 1 ? 'amanhã' : diaLongo(prox.data)) + asHoras(prox.hora) + ', de ' + prox.nome + '.' : def ? 'Nenhum outro pedido marcado.' : '',
+    verMais: ir(def ? 'todos' : 'Hoje'), txtMais: def ? 'Ver todos os pedidos' : 'Voltar para hoje', temNatal: natal.length > 0 && S.aba !== 'natal', txtNatal: natal.length === 1 ? '1 pedido de Natal e Ano Novo' : natal.length + ' pedidos de Natal e Ano Novo', verNatal: ir('natal'),
+    atualizar: function () { atualiza(); }, sair: function () { if (window.confirm('Sair deste celular? A senha vai ser pedida de novo.')) saiu(); }
+  };
+  if (!p) return r;
+
+  /* detalhes */
+  Object.assign(r, {
+    voltar: volta, editar: function () { poe({ tela: 'editar', draft: null }); }, abreZap: function () { poe({ zap: true, msg: '' }); }, fechaZap: function () { setTimeout(function () { poe({ zap: false }); }, 50); },
+    abrePag: function () { poe({ pag: true, outro: null }); }, fechaPag: function () { poe({ pag: false, outro: null }); }, ampliar: function () { poe({ foto: true }); }, fechaFoto: function () { poe({ foto: false }); },
+    porFoto: function () { pedeFoto(p.id); }, topoOk: function () { faz('topo', { id: p.id }, 'Topo marcado como encomendado.'); },
+    passoDet: function () { poe({ conf: ['validar', 'pronto', 'entregue'][p.st] }); },
+    formas: ['Pix', 'Cartão', 'Dinheiro'].map(function (f) { return { nome: f, on: S.forma === f, bordaP: S.forma === f ? '#3A2220' : '#EBE3E1', toca: function () { poe({ forma: f }); } }; }),
+    sinal: function () { faz('pagar', { id: p.id, valor: Math.round(p.total * 50) / 100, forma: S.forma }, 'Pagamento registrado.'); }, tudo: function () { faz('pagar', { id: p.id, valor: o.falta, forma: S.forma }, 'Pagamento registrado.'); },
+    desfaz: function () { var x = S.desfazer; faz('desfazer', x, 'Pagamento desfeito.', function () { S.desfazer = null; }); },
+    outroFechado: S.outro === null, outroAberto: S.outro !== null, outro: S.outro || '', abreOutro: function () { poe({ outro: '' }); }, setOutro: function (e) { S.outro = e.target.value; },
+    pagaOutro: function () { var v = num(S.outro); if (!(v > 0)) { avisa('Coloque o valor recebido.'); return; } faz('pagar', { id: p.id, valor: v, forma: S.forma }, 'Pagamento registrado.', function () { S.outro = null; }); }
+  });
+
+  /* confirmações */
+  var c = S.conf, pagaJunto = c === 'entregue' && o.deve;
+  Object.assign(r, {
+    confTit: c === 'sair' ? 'Sair sem salvar?' : c === 'cancelar' ? 'Cancelar o pedido de ' + o.primeiro + '?' : c === 'validar' ? 'Está tudo certo com o pedido de ' + o.primeiro + '?' : c === 'pronto' ? 'O pedido de ' + o.primeiro + ' está pronto?' : o.deve ? o.primeiro + ' já pagou os ' + o.faltaTxt + ' que faltam?' : o.primeiro + ' já levou o pedido?',
+    confTxt: c === 'sair' ? 'O que você mudou vai ser perdido.' : c === 'cancelar' ? 'Ele sai da lista de pedidos.' : pagaJunto ? 'Sem o pagamento, o pedido continua na lista.' : '', confForma: pagaJunto,
+    confSim: c === 'sair' ? 'Sim, sair' : c === 'cancelar' ? 'Sim, cancelar' : c === 'validar' ? 'Sim, confirmar' : c === 'pronto' ? 'Sim, está pronto' : pagaJunto ? 'Sim, pagou e levou' : 'Sim, já levou', confNaoTxt: c === 'sair' ? 'Continuar editando' : c === 'cancelar' ? 'Não cancelar' : 'Ainda não',
+    confNao: function () { poe({ conf: '' }); },
+    confOk: function () {
+      if (c === 'sair') { poe({ conf: '', tela: 'detalhe', draft: null }); return; }
+      S.conf = '';
+      if (c === 'validar') faz('validar', { id: p.id }, 'Pedido confirmado.');
+      if (c === 'pronto') faz('pronto', { id: p.id }, '', function () { S.zap = true; S.msg = 'pronto'; });
+      if (c === 'entregue') faz('entregue', { id: p.id, pagou: pagaJunto, forma: S.forma }, 'Pedido entregue.', fechaTela);
+      if (c === 'cancelar') faz('cancelar', { id: p.id }, 'Pedido cancelado.', fechaTela);
+    }
+  });
+
+  /* mensagens */
+  var end = 'Rua Barão de Mamoré, 327, Várzea, Recife, PE. Próximo ao Instituto Ricardo Brennand.', hr = asHoras(p.hora), oi = 'Oi, ' + o.primeiro + '! ', qd = !p.data ? 'a data combinada' : o.d === 0 ? 'hoje' : o.d === 1 ? 'amanhã' : diaLongo(p.data);
+  var resto = o.deve ? '\n\nFicam só ' + o.faltaTxt + ' para acertar, do jeito que for melhor para você: Pix, cartão ou dinheiro.' : '';
+  var conf = !o.deve ? 'Recebemos o pagamento e está tudo certo para ' + qd + hr + '.' : p.pago ? 'Recebemos seu sinal e seu pedido está confirmado para ' + qd + hr + '.' : 'Seu pedido está anotado para ' + qd + hr + '.\n\nPara garantir a data, é só acertar metade agora, ' + o.metadeTxt + '. Prefere Pix, cartão ou dinheiro?';
+  var tp = [
+    ['confirmar', 'Confirmar\npedido', oi + 'Obrigada pela confiança. ' + conf, false],
+    ['chegando', 'Está\nchegando', oi + 'Seu pedido está chegando, e a gente vai preparar tudo com muito carinho. A retirada é ' + qd + hr + '. Quer ajustar alguma coisa?\n\nTe esperamos aqui: ' + end, !(o.d > 0)],
+    ['hoje', 'É hoje', oi + 'Chegou o dia. Está tudo sendo feito com muito carinho, e te esperamos' + (hr.replace(/^,/, '') || ' por aqui') + '.\n\n' + end + resto, o.d !== 0],
+    ['pronto', 'Está\npronto', oi + 'Seu pedido ficou pronto, e ficou ' + (p.bolo ? 'lindo' : 'uma delícia') + '. Já pode vir buscar. Se preferir, a gente coloca no carro de aplicativo para você.' + resto + '\n\nEsperamos que você goste.', false]
+  ].filter(function (m) { return m[0] !== 'confirmar' || p.st === 0 || (p.st === 1 && !p.pago); });
+  var ideal = p.st === 0 || (p.st === 1 && !p.pago && o.d > 3) ? 'confirmar' : p.st === 2 ? 'pronto' : o.d === 0 ? 'hoje' : o.d > 0 ? 'chegando' : 'pronto';
+  var sel = tp.filter(function (m) { return m[0] === (S.msg || ideal); })[0] || tp[tp.length - 1], numero = '55' + p.tel, txt = encodeURIComponent(sel[2]);
+  Object.assign(r, {
+    colMsg: tp.length === 4 ? 2 : 3, msgTxt: sel[2], zapUrl: 'https://wa.me/' + numero + '?text=' + txt, zapSo: 'https://wa.me/' + numero, zapSemTel: 'https://wa.me/?text=' + txt,
+    msgs: tp.map(function (m) { var on = m === sel; return { nome: m[1], trava: m[3], on: on, cor: m[3] ? '#85716C' : '#3A2220', fundo: on ? '#E6F2E9' : m[3] ? '#F3EFEE' : '#fff', borda: on ? '#1F7A44' : m[3] ? '#F3EFEE' : '#CDBFBB', escolhe: function () { poe({ msg: m[0] }); } }; }),
+    jaTxt: (p.msgs || []).some(function (x) { return x.t === sel[0]; }) ? 'Essa mensagem já foi aberta antes.' : '',
+    mandar: function () { p.msgs = (p.msgs || []).concat({ t: sel[0], d: iso(h) }); LS.set('dados', D); chama('mensagem', { id: p.id, tipo: sel[0] }).catch(function () { }); setTimeout(function () { poe({ zap: false, msg: '' }); }, 300); },
+    corrigirTel: function () { poe({ zap: false, tela: 'editar', draft: null }); if (!(history.state && history.state.p)) { try { history.pushState({ p: 1 }, ''); } catch (e) { } } }
+  });
+  if (S.tela === 'editar') edicao(r, p, o);
+  return r;
+}
+function fechaTela() { if (S.tela !== 'lista') { S.tela = 'lista'; if (history.state && history.state.p) history.back(); } }
+
+/* ---------- tela de editar ---------- */
+function edicao(r, p, o) {
+  var ini = { nome: p.nome === 'Sem nome' ? '' : p.nome, tel: fone(p.tel), data: p.data, hora: p.hora, bolo: p.bolo ? { saborId: p.bolo.saborId, kg: p.bolo.kg, modelo: p.bolo.modelo, cs: p.bolo.cs || [] } : null, itens: p.itens.map(function (i) { return { id: i.id, n: i.n, q: i.q, k: i.k, tipo: i.tipo }; }), topo: p.topo ? p.topo.txt : '', obs: p.obs, total: (p.total % 1 ? p.total.toFixed(2) : String(p.total)).replace('.', ',') };
+  var E = S.draft || ini, C = cat(), junta = function (x) { S.draft = Object.assign({}, S.draft || ini, x); }, muda = function (x) { junta(x); S.folha = null; desenha(); };
+  var campo = function (k) { return function (ev) { var x = {}; x[k] = ev.target.value; junta(x); }; }, lista = function (c, k) { return function () { poe({ folha: { campo: c, k: k } }); }; };
+  var b = E.bolo, sab = b && acha(C.sabores, b.saborId), mo = b && modelo(b.modelo), massa = (sab && sab.massa) || '';
+  var item = function (i, x) { return E.itens.map(function (y, n) { return n === i ? Object.assign({}, y, x) : y; }); };
+  var pes = function (x) { return JSON.stringify([x.bolo && [x.bolo.saborId, x.bolo.kg], x.itens.map(function (i) { return [i.id, i.q]; })]); };
+  r.e = {
+    diaTxt: E.data ? diaCurto(E.data) : 'Escolher', horaTxt: hora(E.hora) || 'Escolher', abreCal: function () { var a = E.data ? dia(E.data) : hoje(), h = hoje(); poe({ folha: { campo: 'cal' }, mes: Math.max(0, (a.getFullYear() - h.getFullYear()) * 12 + a.getMonth() - h.getMonth()) }); }, abreHora: lista('hora'),
+    nome: E.nome, setNome: campo('nome'), tel: E.tel, setTel: campo('tel'), temBolo: !!b, kg: b ? kgTxt(b.kg) : '', sabor: sab ? sab.nome : 'Escolher', massa: (/^(baunilha|chocolate)/i.test(massa) ? 'de ' : '') + massa, abreKg: lista('kg'), abreSabor: lista('sabor'), modelo: mo ? mo.nome : 'Escolher', img: mo ? imgDe(mo) : '', abreModelo: lista('modelo'),
+    temCores: !!(b && b.cs.length), cores: b ? b.cs.map(function (c, i) { var k = corDe(c[1]); return { p: c[0], n: maiu(k.nome), hex: k.hex, abre: lista('cor', i) }; }) : [], topo: E.topo, setTopo: campo('topo'), outros: p.outros.join(', '),
+    itens: E.itens.map(function (x, i) { return { n: x.n, q: x.q, abre: lista('item', i), menosL: 'Diminuir ' + x.n, maisL: 'Aumentar ' + x.n, mais: function () { muda({ itens: item(i, { q: x.q + 5 }) }); }, menos: function () { if (x.q <= 20) { muda({ itens: E.itens.filter(function (y, n) { return n !== i; }) }); avisa(x.n + ' saiu do pedido.'); } else muda({ itens: item(i, { q: x.q - 5 }) }); } }; }),
+    novo: lista('item', -1), total: E.total, setTotal: campo('total'), avisoTotal: pes(E) !== pes(ini) && E.total === ini.total, obs: E.obs, setObs: campo('obs')
+  };
+  r.sairEd = function () { if (S.draft && JSON.stringify(S.draft) !== JSON.stringify(ini)) poe({ conf: 'sair' }); else poe({ tela: 'detalhe', draft: null }); };
+  r.pedeCancelar = function () { poe({ conf: 'cancelar' }); };
+  r.salvar = function () {
+    var x = S.draft || ini, total = num(x.total);
+    if (isNaN(total)) { avisa('Confira o total do pedido.'); return; }
+    faz('salvar', { id: p.id, pedido: { nome: x.nome, tel: x.tel, data: x.data, hora: x.hora, bolo: x.bolo, itens: x.itens, topo: x.topo, obs: x.obs, total: total } }, 'Pedido salvo.', function () { S.tela = 'detalhe'; S.draft = null; });
+  };
+  /* listas e calendário */
+  var f = S.folha || {}, op = function (nome, on, toca, x) { return Object.assign({ nome: nome, on: on, toca: toca }, x); }, ops = [], hs = [], k;
+  for (k = 8; k <= 18; k++) { hs.push(dois(k) + ':00'); if (k < 18) hs.push(dois(k) + ':30'); }
+  if (f.campo === 'hora') ops = hs.map(function (x) { return op(hora(x), x === E.hora, function () { muda({ hora: x }); }); });
+  if (f.campo === 'kg') ops = [1, 1.5, 2, 2.5, 3, 3.5, 4].map(function (x) { return op(kgTxt(x) + ' kg', x === b.kg, function () { muda({ bolo: Object.assign({}, b, { kg: x }) }); }); });
+  if (f.campo === 'sabor') ops = C.sabores.filter(function (x) { return x.ativo || x.id === b.saborId; }).map(function (x) { return op(x.nome, x.id === b.saborId, function () { muda({ bolo: Object.assign({}, b, { saborId: x.id }) }); }, { sub: x.massa ? 'Massa ' + (/^(baunilha|chocolate)/i.test(x.massa) ? 'de ' : '') + x.massa : '' }); });
+  if (f.campo === 'modelo') ops = C.modelos.filter(function (x) { return x.ativo || x.id === b.modelo; }).concat(FOTO).map(function (x) { return op(x.nome, x.id === b.modelo, function () { muda({ bolo: Object.assign({}, b, { modelo: x.id, cs: x.partes.map(function (y) { return y.slice(); }) }) }); }, { img: imgDe(x) }); });
+  if (f.campo === 'cor') ops = C.cores.map(function (x) { return op(maiu(x.nome), b.cs[f.k] && b.cs[f.k][1] === x.id, function () { muda({ bolo: Object.assign({}, b, { cs: b.cs.map(function (c, i) { return i === f.k ? [c[0], x.id] : c; }) }) }); }, { hex: x.hex }); });
+  if (f.campo === 'item') ['Doce', 'Salgado'].forEach(function (tp) { C.itens.filter(function (x) { return x.tipo === tp && x.ativo; }).forEach(function (x, i) { ops.push(op(x.nome, f.k >= 0 && E.itens[f.k] && E.itens[f.k].id === x.id, function () { muda({ itens: f.k < 0 ? E.itens.concat({ id: x.id, n: x.nome, q: 20, k: false, tipo: tp }) : item(f.k, { id: x.id, n: x.nome, tipo: tp }) }); }, { grupo: i ? '' : tp === 'Doce' ? 'Doces' : 'Salgados' })); }); });
+  var h = hoje(), m = new Date(h.getFullYear(), h.getMonth() + S.mes, 1), nd = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), dias = [], ocup = {};
+  D.pedidos.forEach(function (x) { if (x.st < 3 && x.id !== p.id) ocup[x.data] = 1; });
+  for (k = 0; k < m.getDay(); k++) dias.push({ n: '', vis: 'hidden', trava: true });
+  for (k = 1; k <= nd; k++) (function (n) { var x = iso(new Date(m.getFullYear(), m.getMonth(), n)), q = dist(x), on = x === E.data; dias.push({ n: n, vis: 'visible', trava: q < 0, rot: diaLongo(x), cor: on ? '#fff' : q < 0 ? '#B5A7A3' : '#3A2220', fundo: on ? '#3A2220' : '#fff', borda: q === 0 && !on ? '#3A2220' : 'transparent', ponto: ocup[x] && q >= 0 ? (on ? '#FFB3CC' : '#D92B68') : 'transparent', toca: function () { muda({ data: x }); } }); })(k);
+  Object.assign(r, { opcoes: ops, dias: dias, semana: ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'], mesTxt: maiu(MS[m.getMonth()]) + ' de ' + m.getFullYear(), mesMais: function () { poe({ mes: S.mes + 1 }); }, mesMenos: function () { poe({ mes: Math.max(0, S.mes - 1) }); }, calAberto: f.campo === 'cal', listaAberta: !!f.campo && f.campo !== 'cal', fechaFolha: function () { poe({ folha: null }); },
+    listaTit: { hora: 'Escolha a hora', kg: 'Peso do bolo', sabor: 'Sabor do bolo', modelo: 'Modelo do bolo', cor: 'Cor: ' + (b && b.cs[f.k] ? b.cs[f.k][0] : ''), item: 'Doce ou salgado' }[f.campo] || '' });
+}
+
+/* ---------- entrada ---------- */
+function entrar(e) {
+  e.preventDefault(); if (S.entrando) return;
+  if (!/^https:/.test(MOTOR)) { poe({ erroSenha: 'Falta colar o link no arquivo config.js.' }); return; }
+  if (!S.senha) { poe({ erroSenha: 'Digite sua senha.' }); return; }
+  poe({ entrando: true, erroSenha: '' });
+  chama('entrar', { senha: S.senha, chave: undefined }).then(function (r) { chave = r.chave; LS.set('chave', chave); poe({ entrando: false, senha: '' }); })
+    .catch(function (x) { poe({ entrando: false, senha: '', erroSenha: x.message }); });
+}
+document.addEventListener('visibilitychange', function () { if (!document.hidden && chave && Date.now() - ultimo > 30000 && parado()) atualiza(true); });
+setInterval(function () { if (!document.hidden && chave && Date.now() - ultimo > 170000 && parado()) atualiza(true); }, 60000);
+if (history.state && history.state.p) { try { history.replaceState(null, ''); } catch (e) { } }
+desenha();
+if (chave) atualiza(true);
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () { });
+})();
+
+</script>
+</body>
+</html>
