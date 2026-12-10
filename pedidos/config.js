@@ -1,2 +1,1 @@
-// Cole entre as aspas o link do App da Web (termina em /exec). Veja o passo 4 do COMO INSTALAR.
-window.PEDIDOS_MOTOR = 'COLE_O_LINK_AQUI';
+window.PEDIDOS_MOTOR = 'https://script.google.com/macros/s/AKfycbzYA7KRdHQ3sM4yH8whNzmOTGaQ83kBsSOaS_LeRakRcTj6tU0uL0Yvf9niWgaOp-81oQ/exec';
