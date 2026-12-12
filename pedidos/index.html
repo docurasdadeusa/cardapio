@@ -286,11 +286,11 @@ input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px soli
 </div>
 </template>
 <div id="app"></div>
-<script src="config.js"></script>
+<script src="config.js?v=2"></script>
 <script>
 (function () {
 'use strict';
-var MOTOR = window.PEDIDOS_MOTOR || '';
+var MOTOR = (/^https:/.test(window.PEDIDOS_MOTOR || '') ? window.PEDIDOS_MOTOR : 'https://script.google.com/macros/s/AKfycbzYA7KRdHQ3sM4yH8whNzmOTGaQ83kBsSOaS_LeRakRcTj6tU0uL0Yvf9niWgaOp-81oQ/exec');
 var LS = { get: function (k) { try { return JSON.parse(localStorage.getItem('dp_' + k)); } catch (e) { return null; } }, set: function (k, v) { try { v === null ? localStorage.removeItem('dp_' + k) : localStorage.setItem('dp_' + k, JSON.stringify(v)); } catch (e) { } } };
 var chave = LS.get('chave'), D = chave ? LS.get('dados') : null, FOTOS = {}, ultimo = 0, relogio;
 var S = { tela: 'lista', id: '', aba: 'Hoje', busca: '', conf: '', pag: false, zap: false, foto: false, msg: '', forma: 'Pix', draft: null, folha: null, mes: 0, aviso: '', salvando: '', senha: '', erroSenha: '', entrando: false, falhou: '', desfazer: null, outro: null };
