@@ -56,6 +56,8 @@
   function encEmCimaDaHora(iso) { return !!iso && iso < diasUteisDepois(hojeISO(), EN.diasUteisMinimos);
   }
   function festasAtivo() { return hojeISO() <= FE.ativoAte; }
+  // dias de retirada do Natal que já passaram não aparecem para o cliente
+  FE.datas = FE.datas.filter(function (d) { return d.iso >= hojeISO(); });
 
   /* ---------- origem e eventos (mesmo formato do site atual) ---------- */
   var sid = S.get('dd_sid', null); if (!sid) { sid = uid() + uid(); S.set('dd_sid', sid); }

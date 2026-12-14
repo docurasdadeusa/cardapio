@@ -121,7 +121,9 @@ window.CATALOGO = {
   festas: {
     ativoAte: "2026-12-31",
     // Dias da semana conferidos no calendário de 2026.
+    // Sexta 18/12 aberta em 14/12 para pedido antecipado. Dia que já passou some sozinho da tela.
     datas: [
+      { iso: "2026-12-18", rotulo: "Sex, 18/12" },
       { iso: "2026-12-23", rotulo: "Qua, 23/12" },
       { iso: "2026-12-24", rotulo: "Qui, 24/12" },
       { iso: "2026-12-30", rotulo: "Qua, 30/12" },
