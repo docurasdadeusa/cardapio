@@ -23,8 +23,10 @@
   function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function soDig(s) { return String(s || '').replace(/\D/g, ''); }
-  function zapValido(s) { var d = soDig(s); return d.length === 10 || d.length === 11; }
-  function mascaraCel(v) { var d = soDig(v).slice(0, 11); if (d.length < 3) return d; if (d.length < 8) return '(' + d.slice(0, 2) + ') ' + d.slice(2); return '(' + d.slice(0, 2) + ') ' + d.slice(2, d.length - 4) + ' ' + d.slice(-4); }
+  // tira o +55 que o celular preenche sozinho; sem isso o número era cortado em 11 dígitos
+  function celBR(s) { var d = soDig(s); return (d.length > 11 && d.slice(0, 2) === '55' ? d.slice(2) : d).slice(0, 11); }
+  function zapValido(s) { var d = celBR(s); return d.length === 10 || (d.length === 11 && d.charAt(2) === '9'); }
+  function mascaraCel(v) { var d = celBR(v); if (d.length < 3) return d; if (d.length < 8) return '(' + d.slice(0, 2) + ') ' + d.slice(2); return '(' + d.slice(0, 2) + ') ' + d.slice(2, d.length - 4) + ' ' + d.slice(-4); }
   function byId(l, id) { for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
   function soma(a) { return a.reduce(function (s, x) { return s + x; }, 0); }
   function toast(m) { var t = document.getElementById('toast'); if (!t) return; t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('on'); }, 1800); }
@@ -59,6 +61,31 @@
   // dias de retirada do Natal que já passaram não aparecem para o cliente
   FE.datas = FE.datas.filter(function (d) { return d.iso >= hojeISO(); });
 
+  /* ---------- limite de pedidos por horário nos dias de festa ----------
+     A contagem vem do Apps Script (acao=site_vagas). Sem resposta, nenhum horário é bloqueado. */
+  FE.pedidosPorJanela = 6;
+  var ocupacao = {}; // { '2026-12-24': { '960': 4 } }: minutos do início e quantidade de pedidos
+  function limitesJanela(b) { var n = String(b).match(/\d+/g) || []; return [Number(n[0]) * 60, Number(n[1]) * 60]; }
+  function janelaDe(min) {
+    for (var i = 0; i < FE.janelas.length; i++) { var l = limitesJanela(FE.janelas[i]); if (min >= l[0] && (min < l[1] || (min === l[1] && i === FE.janelas.length - 1))) return FE.janelas[i]; }
+    return '';
+  }
+  function janelaCheia(iso, janela) {
+    if (!iso || !janela || !FE.datas.some(function (d) { return d.iso === iso; })) return false;
+    var o = ocupacao[iso] || {}, n = 0;
+    Object.keys(o).forEach(function (m) { if (janelaDe(Number(m)) === janela) n += Number(o[m]) || 0; });
+    return n >= FE.pedidosPorJanela;
+  }
+  function horaCheia(iso, t) { var p = String(t).split('h'); return janelaCheia(iso, janelaDe(Number(p[0]) * 60 + (Number(p[1]) || 0))); }
+  function buscarVagas() {
+    if (!CF.motor || !festasAtivo()) return;
+    motorGet('site_vagas').then(function (j) {
+      if (!j || !j.ok || !j.pedidos) return;
+      var mudou = JSON.stringify(j.pedidos) !== JSON.stringify(ocupacao); ocupacao = j.pedidos;
+      if (mudou && location.hash === '#pedido' && !st.folha) render();
+    }).catch(function () {});
+  }
+
   /* ---------- origem e eventos (mesmo formato do site atual) ---------- */
   var sid = S.get('dd_sid', null); if (!sid) { sid = uid() + uid(); S.set('dd_sid', sid); }
   var origem = S.get('dd_origem', null);
@@ -71,13 +98,33 @@
   var interno = !!S.get('dd_interno', false) || CF.modoTeste;
   // destino: 'motor' (página inicial e almoço) ou 'cardapio' (encomendas e festas)
   var lead = S.get('dd_lead', null);
-  function track(destino, evento, dados) {
+  function track(destino, evento, dados, guardar) {
     var url = destino === 'motor' ? CF.motor : CF.cardapio;
     if (!url || qs.get('teste') === '1') return;
     var p = Object.assign({ evento: evento, ts: new Date().toISOString(), session_id: sid, lead_id: lead && lead.id ? lead.id : '', dispositivo: /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'mobile' : 'desktop', pagina: location.pathname }, origem, dados || {}, interno ? { interno: true } : {});
     Object.keys(p).forEach(function (k) { if (p[k] && typeof p[k] === 'object') p[k] = JSON.stringify(p[k]); });
+    if (guardar) { guardarEnvio(url, p); return; }
     try { fetch(url, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(p) }).catch(function () {}); } catch (e) {}
   }
+  /* pedidos: ficam guardados no aparelho até o envio terminar. Se o celular cortar na troca para o WhatsApp,
+     o site reenvia quando o cliente voltar para a página ou abrir o site de novo (até 7 dias). */
+  var enviandoFila = {};
+  function guardarEnvio(url, p) { var f = S.get('dd_fila', []), id = uid(); f.push({ id: id, url: url, p: p, em: Date.now() }); S.set('dd_fila', f); enviarDaFila({ id: id, url: url, p: p }); }
+  function enviarDaFila(x) {
+    if (enviandoFila[x.id] && Date.now() - enviandoFila[x.id] < 30000) return;
+    enviandoFila[x.id] = Date.now();
+    try {
+      fetch(x.url, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(x.p) })
+        .then(function () { S.set('dd_fila', S.get('dd_fila', []).filter(function (y) { return y.id !== x.id; })); }, function () { delete enviandoFila[x.id]; });
+    } catch (e) { delete enviandoFila[x.id]; }
+  }
+  function reenviarFila() {
+    var f = S.get('dd_fila', []).filter(function (x) { return Date.now() - x.em < 7 * 864e5; });
+    if (f.length) { S.set('dd_fila', f); f.forEach(enviarDaFila); }
+  }
+  window.addEventListener('online', reenviarFila);
+  window.addEventListener('pageshow', reenviarFila);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) reenviarFila(); });
   var vistos = {};
   function trackUmaVez(chave, destino, evento, dados) { if (vistos[chave]) return; vistos[chave] = 1; track(destino, evento, dados); }
 
@@ -179,7 +226,7 @@
     { id: 'salgados', nome: 'Salgados', img: 'img/enc-coxinha.webp', h: '#cat/salgados' },
     { id: 'doces', nome: 'Doces', img: 'img/enc-brigadeiro.webp', h: '#cat/doces' },
     { id: 'empadoes', nome: 'Empadões', img: 'img/festas-empadao_camarao.webp', h: '#cat/empadoes' },
-    { id: 'festas', nome: 'Festas', img: 'img/festas-empadao_frango.webp', h: '#cat/festas', sazonal: true }
+    { id: 'festas', nome: 'Festas 2026', img: 'img/festas-empadao_frango.webp', h: '#cat/festas', sazonal: true }
   ];
   function catsAtivas() {
     if (!festasAtivo()) return CATS.filter(function (c) { return !c.sazonal; });
@@ -213,6 +260,19 @@
   function cEmpadao(it) { return cAvulso(it, 'encomenda'); }
   function avulso(id) { for (var i = 0; i < FE.avulsos.length; i++) { var p = byId(FE.avulsos[i].itens, id); if (p) return p; } return null; }
 
+  // cards de modelo: festas abrem o bolo de festa com o modelo escolhido; encomenda abre a escolha do sabor
+  function cModeloFesta(m) {
+    var min = Math.min.apply(null, saboresFesta().map(function (s) { return s.kg; })) * EN.boloKg.min;
+    return cardProd({ tipo: 'bolofesta', id: m.id, carrinho: 'festas', img: 'img/festas-modelo_' + m.id + '.webp', nome: m.nome, sub: m.grupo, preco: '<small>a partir de</small> ' + brlCurto(min) });
+  }
+  function cModeloEnc(m) {
+    return '<button type="button" class="pc" data-acao="folha" data-tipo="modelo" data-id="' + m.id + '" aria-label="' + esc('Modelo ' + m.nome + ', escolher sabor') + '"><span class="pimg"><img src="img/enc-' + m.id + '.webp" alt="" loading="lazy" decoding="async">' + (m.selo ? '<span class="pselo">' + esc(m.selo) + '</span>' : '') + '<span class="pmais" aria-hidden="true">' + icMais() + '</span></span><span class="pnome">' + esc(m.nome) + '</span><span class="psub">Escolher sabor ›</span></button>';
+  }
+  function ancoras(lista) {
+    return '<nav class="ancoras" aria-label="Seções">' + lista.map(function (x, i) { return '<button type="button" class="anc' + (i === 0 ? ' on' : '') + '" data-acao="ancora" data-v="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('') + '</nav>';
+  }
+  function idSec(t) { return 'sec-' + t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-'); }
+
   function fileira(titulo, sub, cards, ver, area) {
     return '<section class="fil"' + (area ? ' data-area="' + area + '"' : '') + '><div class="filtop"><div><h2 class="filt">' + titulo + '</h2>' + (sub ? '<p class="leg">' + sub + '</p>' : '') + '</div>' +
       (ver ? '<button type="button" class="ver" data-acao="ir" data-h="' + ver + '">Ver tudo ›</button>' : '') + '</div><div class="trilho">' + cards.join('') + '</div></section>';
@@ -221,7 +281,7 @@
   function topoDesktop(h) {
     var n = st.carrinho ? st.carrinho.itens.length : 0;
     var it = [['', 'Início'], ['#almoco', 'Almoço'], ['#cat/kits', 'Encomendas']];
-    if (festasAtivo()) it.push(['#cat/festas', 'Festas']);
+    if (festasAtivo()) it.push(['#cat/festas', 'Festas 2026']);
     it.push(['#retirada', 'Onde retirar']);
     return '<header class="topd"><div class="in"><button type="button" class="marca-d" data-acao="ir" data-h=""><img src="img/logo-coracao.webp" alt="" width="40" height="38"><span><span class="assin">Doçuras da <b>Deusa</b></span><span class="slogan">Carinho que vira sabor.</span></span></button>' +
       '<nav class="menu-d" aria-label="Menu">' + it.map(function (x) {
@@ -355,19 +415,26 @@
     if (id === 'kits') {
       h += '<p class="lead">Bolo, salgados e doces. Você escolhe sabores e decoração. Peça com ' + EN.diasUteisMinimos + ' dias úteis.</p><div class="grade">' + EN.kits.map(cardKit).join('') + '</div>';
     } else if (id === 'bolos') {
-      h += '<p class="lead">Em chantininho, de ' + kgTxt(EN.boloKg.min) + ' a ' + kgTxt(EN.boloKg.max) + '. Troca de cor dentro da paleta sem custo.</p><div class="grade">' + EN.bolos.map(function (b) { return cBolo(b); }).join('') + '</div>';
+      h += '<p class="lead">Em chantininho, de ' + kgTxt(EN.boloKg.min) + ' a ' + kgTxt(EN.boloKg.max) + '. Troca de cor dentro da paleta sem custo.</p>';
+      if (festasAtivo()) h += '<button type="button" class="atalho-festa" data-acao="ir" data-h="#cat/festas"><img src="img/festas-modelo_pinheirinhos.webp" alt="" width="64" height="64" loading="lazy"><span style="flex:1"><b>Modelos de festa para a ceia e a virada</b><span class="af-leg">' + FE.modelos.length + ' decorações especiais de fim de ano</span></span><span class="af-ir">Ver em Festas 2026 ›</span></button>';
+      h += ancoras([['sec-sabores', 'Sabores'], ['sec-modelos', 'Modelos de decoração']]);
+      h += '<h2 class="sub-sec" id="sec-sabores">Sabores</h2><div class="grade">' + EN.bolos.map(function (b) { return cBolo(b); }).join('') + '</div>';
+      h += '<h2 class="sub-sec" id="sec-modelos">Modelos de decoração</h2><p class="leg">Escolha o visual e depois o sabor. Também dá para mandar uma foto de referência.</p><div class="grade">' + EN.modelos.map(cModeloEnc).join('') + '</div>';
     } else if (id === 'salgados' || id === 'doces') {
       var l = id === 'salgados' ? EN.salgados : EN.doces;
       h += '<p class="lead">Mínimo de ' + EN.minPorSabor + ' unidades por sabor, de ' + EN.passo + ' em ' + EN.passo + '.</p><div class="grade g3">' + l.map(function (p) { return cUnid(p, id === 'salgados' ? 'sal' : 'doc', 'encomenda', true); }).join('') + '</div>';
     } else if (id === 'empadoes') {
       h += '<p class="lead">Massa que desmancha na boca, com recheio cremoso. Escolha o sabor e o tamanho.</p><div class="grade">' + empadoesNormais().map(cEmpadao).join('') + '</div>';
     } else if (id === 'festas') {
-      h += '<p class="lead">Para o Natal e para a virada. Retirada 23, 24, 30 e 31/12, com hora marcada.</p>';
-      h += '<h2 class="sub-sec">Combos</h2><div class="grade">' + FE.combos.map(cCombo).join('') + '</div>';
-      FE.avulsos.forEach(function (g) { h += '<h2 class="sub-sec">' + esc(g.secao) + '</h2><div class="grade">' + g.itens.map(cAvulso).join('') + '</div>'; });
-      h += '<h2 class="sub-sec">Bolos de festa</h2><button type="button" class="linha-bolo" data-acao="folha" data-tipo="bolofesta" data-id="festa"><img src="img/festas-modelo_pinheirinhos.webp" alt="" width="72" height="72" loading="lazy"><span style="flex:1"><b>Monte seu bolo de festa</b><span class="leg">11 sabores e 6 modelos para a ceia e a virada.</span></span><span class="pmais solto" aria-hidden="true">' + icMais() + '</span></button>';
-      h += '<h2 class="sub-sec">Salgados</h2><div class="grade g3">' + EN.salgados.map(function (p) { return cUnid(p, 'sal', 'festas', true); }).join('') + '</div>';
-      h += '<h2 class="sub-sec">Doces</h2><div class="grade g3">' + EN.doces.map(function (p) { return cUnid(p, 'doc', 'festas', true); }).join('') + '</div>';
+      var sab = saboresFesta();
+      h += '<p class="lead">Ceia de Natal e virada do ano. Retirada 23, 24, 30 e 31/12, com hora marcada.</p>';
+      h += ancoras([['sec-bolos', 'Bolos'], ['sec-combos', 'Combos']].concat(FE.avulsos.map(function (g) { return [idSec(g.secao), g.secao]; })).concat([['sec-salgados', 'Salgados'], ['sec-doces', 'Doces']]));
+      h += '<h2 class="sub-sec" id="sec-bolos">Bolos de festa</h2><p class="leg">Escolha o modelo, depois o sabor e o tamanho.</p><div class="grade g-mod">' + FE.modelos.map(cModeloFesta).join('') + '</div>';
+      h += '<button type="button" class="linha-sab" data-acao="folha" data-tipo="bolofesta" data-id="festa"><b>' + sab.length + ' sabores</b><span>' + sab.slice(0, 3).map(function (s) { return esc(s.nome); }).join(', ') + ' e mais</span><u>ver todos</u></button>';
+      h += '<h2 class="sub-sec" id="sec-combos">Combos</h2><div class="grade">' + FE.combos.map(cCombo).join('') + '</div>';
+      FE.avulsos.forEach(function (g) { h += '<h2 class="sub-sec" id="' + idSec(g.secao) + '">' + esc(g.secao) + '</h2><div class="grade">' + g.itens.map(cAvulso).join('') + '</div>'; });
+      h += '<h2 class="sub-sec" id="sec-salgados">Salgados</h2><div class="grade g3">' + EN.salgados.map(function (p) { return cUnid(p, 'sal', 'festas', true); }).join('') + '</div>';
+      h += '<h2 class="sub-sec" id="sec-doces">Doces</h2><div class="grade g3">' + EN.doces.map(function (p) { return cUnid(p, 'doc', 'festas', true); }).join('') + '</div>';
     }
     return h + '</div></div>';
   }
@@ -591,7 +658,7 @@
     var f = { tipo: d.tipo, id: d.id, g: d.g, carrinho: d.carrinho, qtd: 1, obs: '' };
     if (d.tipo === 'kit') Object.assign(f, { bolo: null, mod: null, sal: [], salQ: [], doc: [], docQ: [] });
     if (d.tipo === 'bolo') Object.assign(f, { kg: EN.boloKg.min, mod: null });
-    if (d.tipo === 'bolofesta') Object.assign(f, { sabor: null, kg: EN.boloKg.min, modelo: null });
+    if (d.tipo === 'bolofesta') Object.assign(f, { sabor: null, kg: EN.boloKg.min, modelo: byId(FE.modelos, d.id) ? d.id : null });
     if (d.tipo === 'avulso') f.tam = 0;
     if (d.tipo === 'unid') f.qtd = EN.minPorSabor;
     if (d.tipo === 'combo') f.escolha = '';
@@ -601,7 +668,8 @@
     var t = document.getElementById('folha-t'); if (t) t.focus();
     if (d.tipo === 'kit') track('cardapio', 'kit_aberto', { kit: d.id });
     if (d.tipo === 'bolo') track('cardapio', 'bolo_aberto', { bolo: d.id });
-    if (d.tipo === 'bolofesta') track('cardapio', 'festas_bolo_aberto', {});
+    if (d.tipo === 'bolofesta') track('cardapio', 'festas_bolo_aberto', { modelo: f.modelo || '' });
+    if (d.tipo === 'modelo') track('cardapio', 'modelo_clique', { modelo: d.id, origem: 'categoria_bolos' });
   }
   function fecharFolha() { st.folha = null; st.erros = {}; $camada.innerHTML = ''; document.body.style.overflow = ''; }
   function renderFolha() {
@@ -655,7 +723,7 @@
   }
   function imgFolha(f) {
     if (f.tipo === 'kit') return 'img/enc-kit-' + f.id + '.webp';
-    if (f.tipo === 'bolo' || f.tipo === 'unid') return 'img/enc-' + f.id + '.webp';
+    if (f.tipo === 'bolo' || f.tipo === 'unid' || f.tipo === 'modelo') return 'img/enc-' + f.id + '.webp';
     if (f.tipo === 'combo' || f.tipo === 'avulso') return 'img/festas-' + f.id + '.webp';
     return 'img/festas-modelo_' + (f.modelo || 'pinheirinhos') + '.webp';
   }
@@ -688,12 +756,20 @@
       h += '<img class="ft" src="img/festas-' + p.id + '.webp" alt=""><h2 class="st" id="folha-t" tabindex="-1" style="margin-top:14px"><b>' + esc(p.nome) + '</b><span class="pt">.</span></h2><p class="lead">' + esc(p.desc) + '</p>';
       h += '<h3 class="bloco">Tamanho</h3><div class="chips">' + p.tam.map(function (t, i) { return '<button type="button" class="chip alto" data-acao="tam" data-v="' + i + '" aria-pressed="' + (f.tam === i) + '">' + esc(t[0]) + '<span class="leg">' + esc(t[2]) + ' · ' + brlCurto(t[1]) + '</span></button>'; }).join('') + '</div>';
       h += '<div class="item" style="border:0;margin-top:8px"><p style="flex:1;font-weight:800">Quantidade</p>' + passo('folha', 'q', f.qtd, 1, 10, p.nome) + '</div>';
+    } else if (f.tipo === 'modelo') {
+      var M = byId(EN.modelos, f.id);
+      h += '<img class="ft" src="img/enc-' + M.id + '.webp" alt=""><h2 class="st" id="folha-t" tabindex="-1" style="margin-top:14px"><b>' + esc(M.nome) + '</b><span class="pt">.</span></h2><p class="lead">Escolha o sabor do bolo. Depois você ajusta o tamanho e as cores.</p>';
+      h += '<div class="lista-sab">' + EN.bolos.map(function (s) { return '<button type="button" class="op" data-acao="mod-sabor" data-v="' + s.id + '"><span class="ck" aria-hidden="true"></span><span style="flex:1">' + esc(s.nome) + '<span class="leg">' + esc(s.desc) + '</span></span><span class="leg">' + brlCurto(s.kg) + '/kg</span></button>'; }).join('') + '</div>';
+      return h + '</div></div></div>';
     } else if (f.tipo === 'bolofesta') {
-      h += '<h2 class="st" id="folha-t" tabindex="-1"><b>Bolo de festa</b><span class="pt">.</span></h2><p class="lead">Escolha o sabor, o tamanho e o modelo.</p>';
+      var mEsc = byId(FE.modelos, f.modelo);
+      h += '<h2 class="st" id="folha-t" tabindex="-1"><b>Bolo de festa</b><span class="pt">.</span></h2>';
+      if (mEsc) h += '<div class="mod-esc"><img src="img/festas-modelo_' + mEsc.id + '.webp" alt="" width="64" height="64"><span style="flex:1"><span class="leg">Modelo escolhido</span><b>' + esc(mEsc.nome) + '</b></span><button type="button" class="trocar" data-acao="ancora" data-v="sec-trocar-modelo">trocar</button></div><p class="lead">Agora escolha o sabor e o tamanho.</p>';
+      else h += '<p class="lead">Escolha o sabor, o tamanho e o modelo.</p>';
       h += '<h3 class="bloco">Sabor</h3><div class="lista-sab">' + saboresFesta().map(function (s) { return '<button type="button" class="op" data-acao="sabor" data-v="' + s.id + '" aria-pressed="' + (f.sabor === s.id) + '"><span class="ck" aria-hidden="true"></span><span style="flex:1">' + esc(s.nome) + (s.id === 'pistache' ? ' <span class="eb selo">Novo</span>' : '') + '<span class="leg">' + esc(s.desc) + '</span></span><span class="leg">' + brlCurto(s.kg) + '/kg</span></button>'; }).join('') + '</div>';
       h += '<div class="item" style="border:0;margin-top:8px"><div style="flex:1"><p style="font-weight:800">Tamanho</p><p class="leg">Serve cerca de ' + Math.round(f.kg * 10) + ' pessoas</p></div>' + passo('kg', 'kg', f.kg, EN.boloKg.min, EN.boloKg.max, 'peso', kgTxt(f.kg)) + '</div>';
-      ['Para a ceia', 'Para a virada'].forEach(function (g) {
-        h += '<h3 class="bloco">' + g + '</h3><div class="mods">' + FE.modelos.filter(function (m) { return m.grupo === g; }).map(function (m) { return '<button type="button" class="mod" aria-pressed="' + (f.modelo === m.id) + '" data-acao="modfesta" data-v="' + m.id + '"><img src="img/festas-modelo_' + m.id + '.webp" alt="" loading="lazy"><span>' + esc(m.nome) + '</span></button>'; }).join('') + '</div>';
+      ['Para a ceia', 'Para a virada'].forEach(function (g, i) {
+        h += '<h3 class="bloco"' + (i === 0 ? ' id="sec-trocar-modelo"' : '') + '>' + (mEsc && i === 0 ? 'Trocar modelo: ' : '') + g + '</h3><div class="mods">' + FE.modelos.filter(function (m) { return m.grupo === g; }).map(function (m) { return '<button type="button" class="mod" aria-pressed="' + (f.modelo === m.id) + '" data-acao="modfesta" data-v="' + m.id + '"><img src="img/festas-modelo_' + m.id + '.webp" alt="" loading="lazy"><span>' + esc(m.nome) + '</span></button>'; }).join('') + '</div>';
       });
     }
 
@@ -762,10 +838,10 @@
     h += '<h2 class="bloco">Retirada</h2><p class="leg">' + esc(CF.endereco) + ', perto do Instituto Ricardo Brennand.</p>';
     if (festas) {
       h += '<p class="leg" style="margin-top:12px">Dia</p><div class="chips" role="group" aria-label="Dia da retirada">' + FE.datas.map(function (d) { return '<button type="button" class="chip" data-acao="festa-data" data-v="' + d.iso + '" aria-pressed="' + (E.festaData === d.iso) + '">' + d.rotulo + '</button>'; }).join('') + '</div>' + erro('data');
-      h += '<p class="leg" style="margin-top:14px">Horário</p><div class="chips" role="group" aria-label="Horário da retirada">' + FE.janelas.map(function (b) { return '<button type="button" class="chip" data-acao="janela" data-v="' + b + '" aria-pressed="' + (E.janela === b) + '">' + b + '</button>'; }).join('') + '</div>' + erro('horario');
-      h += '<p class="leg" style="margin-top:8px">Cada horário recebe até ' + FE.pedidosPorJanela + ' pedidos.</p>';
+      h += '<p class="leg" style="margin-top:14px">Horário</p><div class="chips" role="group" aria-label="Horário da retirada">' + FE.janelas.map(function (b) { var ch = janelaCheia(E.festaData, b); return '<button type="button" class="chip" data-acao="janela" data-v="' + b + '" aria-pressed="' + (!ch && E.janela === b) + '"' + (ch ? ' disabled aria-label="' + b + ', horário cheio"' : '') + '>' + b + '</button>'; }).join('') + '</div>' + erro('horario');
+      h += '<p class="leg" style="margin-top:8px">Cada horário recebe até ' + FE.pedidosPorJanela + ' pedidos.' + (FE.janelas.some(function (b) { return janelaCheia(E.festaData, b); }) ? ' Os riscados já estão cheios.' : '') + '</p>';
     } else {
-      var hrs = E.data ? horariosDoDia(E.data) : [], urg = encEmCimaDaHora(E.data);
+      var hrs = E.data ? horariosDoDia(E.data).filter(function (t) { return !horaCheia(E.data, t); }) : [], urg = encEmCimaDaHora(E.data);
       h += '<label class="campo"><span>Para quando você quer?</span><div class="data-campo' + (E.data ? '' : ' vazio') + '"><input type="date" data-campo="enc.data" min="' + hojeISO() + '" value="' + esc(E.data) + '"><i aria-hidden="true">Escolher a data</i></div></label>' + erro('data');
       if (urg) h += '<p class="aviso">Dia ' + dataBR(E.data) + ' é em cima da hora. A Deusa confirma pelo WhatsApp se consegue fazer até lá.</p>';
       h += '<label class="campo"><span>Horário' + (E.data ? ' de ' + DIAS[dowIso(E.data)] : '') + '</span><select data-campo="enc.horario"' + (E.data && hrs.length ? '' : ' disabled') + '><option value="">' + (!E.data ? 'Escolha o dia primeiro' : hrs.length ? 'Escolher' : 'Sem horários neste dia') + '</option>' + hrs.map(function (t) { return '<option' + (E.horario === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></label>' + erro('horario');
@@ -808,7 +884,7 @@
     if (!A.aceite) er.aceite = 'Para reservar, aceite a política de cancelamento.';
     st.erros = er;
     if (Object.keys(er).length) { render(); focarErro(); return; }
-    salvarCliente(); S.set('dd_cliente_almoco', { nome: st.cliente.nome.trim(), celular: soDig(st.cliente.whats) });
+    salvarCliente(); S.set('dd_cliente_almoco', { nome: st.cliente.nome.trim(), celular: celBR(st.cliente.whats) });
     var extras = extrasEscolhidos(), valorLocal = totalAlmoco();
     var concluir = function (j, teste) {
       var valor = j.valor || valorLocal;
@@ -825,7 +901,7 @@
     st.enviando = true; render();
     motorPost('site_reserva_almoco', {
       data: AL.data, tamanho: 'P', proteina: AL.proteina, acompanhamentos: A.acomp,
-      nome: st.cliente.nome.trim(), celular: soDig(st.cliente.whats), aceite_lista: A.lista ? 'SIM' : 'NÃO',
+      nome: st.cliente.nome.trim(), celular: celBR(st.cliente.whats), aceite_lista: A.lista ? 'SIM' : 'NÃO',
       extras: extras.map(function (x) { return { nome: x.nome, qtd: x.qtd }; }), forma: A.forma,
       origem: origem.utm_source || 'site', session_id: sid
     }).then(function (j) {
@@ -840,11 +916,11 @@
     var c = st.carrinho, E = st.enc, er = {}, festas = c.tipo === 'festas', retirada, urg = !festas && encEmCimaDaHora(E.data);
     if (festas) {
       if (!E.festaData) er.data = 'Escolha o dia.';
-      if (!E.janela) er.horario = 'Escolha o horário.';
+      if (!E.janela) er.horario = 'Escolha o horário.'; else if (janelaCheia(E.festaData, E.janela)) er.horario = 'Esse horário encheu. Escolha outro.';
       retirada = E.festaData ? byId(FE.datas.map(function (d) { return { id: d.iso, r: d.rotulo }; }), E.festaData).r + ', ' + E.janela : '';
     } else {
       if (!E.data) er.data = 'Escolha o dia.'; else if (E.data < hojeISO()) er.data = 'Escolha um dia a partir de hoje.';
-      if (!E.horario) er.horario = 'Escolha o horário.';
+      if (!E.horario) er.horario = 'Escolha o horário.'; else if (horaCheia(E.data, E.horario)) er.horario = 'Esse horário encheu. Escolha outro.';
       retirada = E.data ? cap(DIAS[dowIso(E.data)]) + ', ' + dataBR(E.data) + ' às ' + E.horario : '';
     }
     validarCliente(er);
@@ -859,20 +935,22 @@
     if (c.itens.some(function (i) { return i.topo; })) msg.push('Quero orçamento de topo de bolo. Vou mandar a referência.');
     if (c.itens.some(function (i) { return i.avaliar; })) msg.push('Tenho decoração por foto ou outra cor para avaliar.');
     msg = msg.join('\n');
-    var cel = soDig(st.cliente.whats), nome = st.cliente.nome.trim();
+    var cel = celBR(st.cliente.whats), nome = st.cliente.nome.trim();
     // mesmo cliente do cardápio antigo: reaproveita o lead; celular novo cria outro
     var novoLead = !lead || soDig(lead.celular) !== cel;
     if (novoLead) { lead = { id: 'L' + uid(), nome: nome, celular: cel }; S.set('dd_lead', lead); }
-    if (novoLead) track('cardapio', 'lead', { nome: nome, email: '', celular: cel, consentimento: 'sim', novidades: E.novidades ? 'sim' : 'nao', area: c.tipo });
-    track('cardapio', 'simulacao', { total: tot, qtd_itens: c.itens.length, itens: linhas.join(' | '), kits: c.itens.filter(function (i) { return i.nome.indexOf('Kit') === 0; }).map(function (i) { return i.nome; }).join(', '), area: c.tipo });
+    // o pedido vai primeiro: se o celular cortar os envios ao trocar para o WhatsApp, o que se perde é a estatística
     var topo = c.itens.some(function (i) { return i.topo; }) ? 'sim' : 'nao';
     if (festas) {
-      track('cardapio', 'festas_pedido', { codigo: id, nome: nome, celular: cel, dia: byId(FE.datas.map(function (d) { return { id: d.iso, r: d.rotulo }; }), E.festaData).r, janela: E.janela,
-        itens: linhas.join(' | '), subtotal: tot, desconto: 0, total: tot, sinal: tot * EN.sinal, topo_bolo: topo });
+      track('cardapio', 'festas_pedido', { codigo: id, nome: nome, celular: cel, dia: dataBR(E.festaData), janela: E.janela, // só "24/12": com o dia da semana, o Caderninho gravava 31/12/1969
+       
+        itens: linhas.join(' | '), subtotal: tot, desconto: 0, total: tot, sinal: tot * EN.sinal, topo_bolo: topo }, true);
     } else {
       track('cardapio', 'whatsapp_click', { codigo: id, total: tot, subtotal: tot, data_festa: E.data, hora_retirada: E.horario.replace('h', ':').replace(/:$/, ':00'),
-        itens: linhas.join(' | '), aceite_condicoes: 'sim', topo_bolo: topo, orcamento: urg ? 'sim' : 'nao' });
+        itens: linhas.join(' | '), aceite_condicoes: 'sim', topo_bolo: topo, orcamento: urg ? 'sim' : 'nao' }, true);
     }
+    if (novoLead) track('cardapio', 'lead', { nome: nome, email: '', celular: cel, consentimento: 'sim', novidades: E.novidades ? 'sim' : 'nao', area: c.tipo });
+    track('cardapio', 'simulacao', { total: tot, qtd_itens: c.itens.length, itens: linhas.join(' | '), kits: c.itens.filter(function (i) { return i.nome.indexOf('Kit') === 0; }).map(function (i) { return i.nome; }).join(', '), area: c.tipo });
     window.open('https://wa.me/' + CF.whatsapp + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
     S.set('dd_ultimo', { id: id, orcamento: urg, em: Date.now(), total: tot, retirada: retirada, linhas: linhas, msg: msg, resumo: c.itens.length + (c.itens.length > 1 ? ' itens' : ' item') + ', retirada ' + retirada });
     st.carrinho = null; salvarCarrinho();
@@ -931,12 +1009,24 @@
       case 'tam': f.tam = +v; renderFolha(); break;
       case 'sabor': f.sabor = v; renderFolha(); break;
       case 'modfesta': f.modelo = v; renderFolha(); break;
+      case 'mod-sabor':
+        st.folha = { tipo: 'bolo', id: v, qtd: 1, obs: '', kg: EN.boloKg.min, mod: modNovo(f.id) };
+        track('cardapio', 'bolo_aberto', { bolo: v, modelo: f.id });
+        renderFolha(); var tf = document.getElementById('folha-t'); if (tf) tf.focus(); break;
+      case 'ancora':
+        var alvo = document.getElementById(v);
+        if (alvo) {
+          var lento = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+          alvo.scrollIntoView({ behavior: lento ? 'smooth' : 'auto', block: 'start' });
+          if (t.classList.contains('anc')) { Array.prototype.forEach.call(document.querySelectorAll('.anc'), function (b) { b.classList.toggle('on', b === t); }); }
+        }
+        break;
       case 'add': adicionar(!!t.dataset.novo); break;
       case 'remover': st.carrinho.itens = st.carrinho.itens.filter(function (x) { return x.uid !== t.dataset.id; }); salvarCarrinho(); render(); break;
       case 'ver-pedido':
         location.hash = '#pedido';
         track('cardapio', st.carrinho && st.carrinho.tipo === 'festas' ? 'festas_pedido_aberto' : 'secao_clique', { secao: 'pedido' }); break;
-      case 'festa-data': st.enc.festaData = v; delete st.erros.data; render(); break;
+      case 'festa-data': st.enc.festaData = v; if (janelaCheia(v, st.enc.janela)) st.enc.janela = ''; delete st.erros.data; render(); break;
       case 'janela': st.enc.janela = v; delete st.erros.horario; render(); track('cardapio', 'festas_janela', { janela: v, dia: st.enc.festaData }); break;
       case 'enviar': enviarPedido(); break;
     }
@@ -947,7 +1037,7 @@
     var k = el.dataset.campo; if (!k) return;
     var v = el.type === 'checkbox' ? el.checked : el.value, p = k.split('.');
     if (p[0] === 'cliente') {
-      if (p[1] === 'whats') { v = soDig(v); el.value = mascaraCel(el.value); }
+      if (p[1] === 'whats') { v = celBR(v); el.value = mascaraCel(el.value); }
       st.cliente[p[1]] = v; return;
     }
     if (p[0] === 'alm') { st.alm[p[1]] = v; return; }
@@ -1002,6 +1092,7 @@
     if (location.hash !== '#almoco') st.almFeito = null;
     var mudou = location.hash !== ultimoHash; ultimoHash = location.hash;
     render(); if (mudou) window.scrollTo(0, 0);
+    if (location.hash === '#pedido') buscarVagas();
   });
 
   // volta do Mercado Pago (cartão): ?mp=ALM-0001 mostra a reserva de novo e confere o pagamento
@@ -1018,6 +1109,7 @@
   if (mapaAntigo[location.hash]) { history.replaceState(null, '', location.pathname + location.search + mapaAntigo[location.hash]); ultimoHash = location.hash; }
   render();
   abertura().then(tocarEntrada);
+  reenviarFila(); buscarVagas();
   track('motor', 'acesso', { retorno: !!S.get('dd_visitou', false) }); S.set('dd_visitou', true);
 
   // almoço do dia vindo da planilha (no teste, ?demo=1 usa um cardápio de exemplo)
