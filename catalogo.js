@@ -126,6 +126,8 @@ window.CATALOGO = {
       { iso: "2026-12-18", rotulo: "Sex, 18/12" },
       { iso: "2026-12-23", rotulo: "Qua, 23/12" },
       { iso: "2026-12-24", rotulo: "Qui, 24/12" },
+      // Sábado 26/12 aberto em 21/12 a pedido. "ate" é a hora em que a loja fecha no dia: horários depois dela não aparecem.
+      { iso: "2026-12-26", rotulo: "Sáb, 26/12", ate: 16 },
       { iso: "2026-12-30", rotulo: "Qua, 30/12" },
       { iso: "2026-12-31", rotulo: "Qui, 31/12" }
     ],

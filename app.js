@@ -66,6 +66,11 @@
   FE.pedidosPorJanela = 6;
   var ocupacao = {}; // { '2026-12-24': { '960': 4 } }: minutos do início e quantidade de pedidos
   function limitesJanela(b) { var n = String(b).match(/\d+/g) || []; return [Number(n[0]) * 60, Number(n[1]) * 60]; }
+  // horários do dia: o dia com "ate" no catálogo fecha mais cedo
+  function janelasDoDia(iso) {
+    var d = FE.datas.filter(function (x) { return x.iso === iso; })[0];
+    return FE.janelas.filter(function (b) { return !d || !d.ate || limitesJanela(b)[1] <= d.ate * 60; });
+  }
   function janelaDe(min) {
     for (var i = 0; i < FE.janelas.length; i++) { var l = limitesJanela(FE.janelas[i]); if (min >= l[0] && (min < l[1] || (min === l[1] && i === FE.janelas.length - 1))) return FE.janelas[i]; }
     return '';
@@ -838,8 +843,8 @@
     h += '<h2 class="bloco">Retirada</h2><p class="leg">' + esc(CF.endereco) + ', perto do Instituto Ricardo Brennand.</p>';
     if (festas) {
       h += '<p class="leg" style="margin-top:12px">Dia</p><div class="chips" role="group" aria-label="Dia da retirada">' + FE.datas.map(function (d) { return '<button type="button" class="chip" data-acao="festa-data" data-v="' + d.iso + '" aria-pressed="' + (E.festaData === d.iso) + '">' + d.rotulo + '</button>'; }).join('') + '</div>' + erro('data');
-      h += '<p class="leg" style="margin-top:14px">Horário</p><div class="chips" role="group" aria-label="Horário da retirada">' + FE.janelas.map(function (b) { var ch = janelaCheia(E.festaData, b); return '<button type="button" class="chip" data-acao="janela" data-v="' + b + '" aria-pressed="' + (!ch && E.janela === b) + '"' + (ch ? ' disabled aria-label="' + b + ', horário cheio"' : '') + '>' + b + '</button>'; }).join('') + '</div>' + erro('horario');
-      h += '<p class="leg" style="margin-top:8px">Cada horário recebe até ' + FE.pedidosPorJanela + ' pedidos.' + (FE.janelas.some(function (b) { return janelaCheia(E.festaData, b); }) ? ' Os riscados já estão cheios.' : '') + '</p>';
+      h += '<p class="leg" style="margin-top:14px">Horário</p><div class="chips" role="group" aria-label="Horário da retirada">' + janelasDoDia(E.festaData).map(function (b) { var ch = janelaCheia(E.festaData, b); return '<button type="button" class="chip" data-acao="janela" data-v="' + b + '" aria-pressed="' + (!ch && E.janela === b) + '"' + (ch ? ' disabled aria-label="' + b + ', horário cheio"' : '') + '>' + b + '</button>'; }).join('') + '</div>' + erro('horario');
+      h += '<p class="leg" style="margin-top:8px">Cada horário recebe até ' + FE.pedidosPorJanela + ' pedidos.' + (janelasDoDia(E.festaData).some(function (b) { return janelaCheia(E.festaData, b); }) ? ' Os riscados já estão cheios.' : '') + '</p>';
     } else {
       var hrs = E.data ? horariosDoDia(E.data).filter(function (t) { return !horaCheia(E.data, t); }) : [], urg = encEmCimaDaHora(E.data);
       h += '<label class="campo"><span>Para quando você quer?</span><div class="data-campo' + (E.data ? '' : ' vazio') + '"><input type="date" data-campo="enc.data" min="' + hojeISO() + '" value="' + esc(E.data) + '"><i aria-hidden="true">Escolher a data</i></div></label>' + erro('data');
@@ -916,7 +921,7 @@
     var c = st.carrinho, E = st.enc, er = {}, festas = c.tipo === 'festas', retirada, urg = !festas && encEmCimaDaHora(E.data);
     if (festas) {
       if (!E.festaData) er.data = 'Escolha o dia.';
-      if (!E.janela) er.horario = 'Escolha o horário.'; else if (janelaCheia(E.festaData, E.janela)) er.horario = 'Esse horário encheu. Escolha outro.';
+      if (!E.janela || janelasDoDia(E.festaData).indexOf(E.janela) < 0) er.horario = 'Escolha o horário.'; else if (janelaCheia(E.festaData, E.janela)) er.horario = 'Esse horário encheu. Escolha outro.';
       retirada = E.festaData ? byId(FE.datas.map(function (d) { return { id: d.iso, r: d.rotulo }; }), E.festaData).r + ', ' + E.janela : '';
     } else {
       if (!E.data) er.data = 'Escolha o dia.'; else if (E.data < hojeISO()) er.data = 'Escolha um dia a partir de hoje.';
@@ -1026,7 +1031,7 @@
       case 'ver-pedido':
         location.hash = '#pedido';
         track('cardapio', st.carrinho && st.carrinho.tipo === 'festas' ? 'festas_pedido_aberto' : 'secao_clique', { secao: 'pedido' }); break;
-      case 'festa-data': st.enc.festaData = v; if (janelaCheia(v, st.enc.janela)) st.enc.janela = ''; delete st.erros.data; render(); break;
+      case 'festa-data': st.enc.festaData = v; if (janelaCheia(v, st.enc.janela) || janelasDoDia(v).indexOf(st.enc.janela) < 0) st.enc.janela = ''; delete st.erros.data; render(); break;
       case 'janela': st.enc.janela = v; delete st.erros.horario; render(); track('cardapio', 'festas_janela', { janela: v, dia: st.enc.festaData }); break;
       case 'enviar': enviarPedido(); break;
     }
