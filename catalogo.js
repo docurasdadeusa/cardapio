@@ -59,6 +59,7 @@ window.CATALOGO = {
       { id: "ninho_nutella", nome: "Ninho com Nutella", desc: "Massa de chocolate com recheio de Ninho e Nutella.", kg: 86 },
       { id: "sensacao", nome: "Sensação de morango", desc: "Massa de chocolate com recheio de chocolate cremoso e geleia de morango.", kg: 86 },
       { id: "maracuja", nome: "Maracujá com chocolate", desc: "Massa de chocolate com recheio de maracujá e chocolate.", kg: 86 },
+      { id: "limao_siciliano", nome: "Limão siciliano", desc: "Massa de baunilha com recheio de creme de limão siciliano.", kg: 86 },
       { id: "choc_branco", nome: "Chocolate branco", desc: "Massa de baunilha com recheio de chocolate branco cremoso.", kg: 75 },
       { id: "doce_leite", nome: "Doce de leite crocante", desc: "Massa de baunilha com recheio de doce de leite e crocante de amendoim.", kg: 75 },
       { id: "choc_crocante", nome: "Chocolate crocante", desc: "Massa de chocolate com recheio de chocolate e crocante de amendoim.", kg: 75 },
