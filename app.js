@@ -57,6 +57,8 @@
   // antes do prazo de dias úteis o pedido vai como orçamento, sujeito à confirmação no WhatsApp
   function encEmCimaDaHora(iso) { return !!iso && iso < diasUteisDepois(hojeISO(), EN.diasUteisMinimos);
   }
+  // primeiro dia que o site aceita para encomendas: pula os dias de agenda fechada
+  function primeiroDia() { var h = hojeISO(); return EN.fechadoAte && h <= EN.fechadoAte ? somaDias(EN.fechadoAte, 1) : h; }
   function festasAtivo() { return hojeISO() <= FE.ativoAte; }
   // dias de retirada do Natal que já passaram não aparecem para o cliente
   FE.datas = FE.datas.filter(function (d) { return d.iso >= hojeISO(); });
@@ -217,7 +219,7 @@
       (img ? '<img class="dfoto suave" src="' + esc(img) + '" alt="">' : '') + '</button>';
     // com o almoço aberto, ele vem primeiro
     h += ok ? bAlm + bDeusa : bDeusa + bAlm;
-    if (festasAtivo()) h += '<button type="button" class="dest verde" data-acao="ir" data-h="#cat/festas" data-caminho="natal"><span class="dtxt"><span class="eb">Festas de fim de ano</span><span class="dnome">Sua <b>ceia</b> pronta</span><span class="dsub">Retirada 23, 24, 30 e 31/12</span><span class="dacao">Ver o cardápio ›</span></span><img class="dfoto" src="img/festas-familia.webp" alt=""></button>';
+    if (festasAtivo()) h += '<button type="button" class="dest verde" data-acao="ir" data-h="#cat/festas" data-caminho="natal"><span class="dtxt"><span class="eb">Festas de fim de ano</span><span class="dnome">Sua <b>ceia</b> pronta</span><span class="dsub">Retirada 30 e 31/12</span><span class="dacao">Ver o cardápio ›</span></span><img class="dfoto" src="img/festas-familia.webp" alt=""></button>';
     h += '<button type="button" class="dest azul" data-acao="ir" data-h="#cat/kits" data-caminho="encomenda"><span class="dtxt"><span class="eb">Para sua festa</span><span class="dnome"><b>Kits</b> festa</span><span class="dsub">Bolo, salgados e doces para até 25 pessoas</span><span class="dacao">A partir de ' + brlCurto(EN.kits[0].preco) + ' ›</span></span><img class="dfoto" src="img/enc-lacos.webp" alt=""></button>';
     h += '</div><div class="pontos" aria-hidden="true">' + (festasAtivo() ? '<i class="on"></i><i></i><i></i><i></i>' : '<i class="on"></i><i></i><i></i>') + '</div>';
     return h;
@@ -236,7 +238,7 @@
   function catsAtivas() {
     if (!festasAtivo()) return CATS.filter(function (c) { return !c.sazonal; });
     var n = byId(CATS, 'festas');
-    return [{ id: 'festas', nome: 'Natal', img: n.img, h: n.h, natal: true }].concat(CATS.filter(function (c) { return !c.sazonal; }));
+    return [{ id: 'festas', nome: 'Ano Novo', img: n.img, h: n.h, natal: true }].concat(CATS.filter(function (c) { return !c.sazonal; }));
   }
   function categorias() {
     return '<div class="cats">' + catsAtivas().map(function (c) {
@@ -307,7 +309,7 @@
   function heroNatal() {
     return '<section class="hero-natal" id="hero-natal" data-area="festas"><div class="hn-in">' +
       '<div class="hn-txt"><img class="hn-oi" src="img/oi-meu-amor-rosa.webp" alt="Oi, meu amor!" width="184" height="35">' +
-      '<p class="hn-selo">Natal e Ano Novo · pedidos abertos</p>' +
+      '<p class="hn-selo">Ano Novo · pedidos abertos</p>' +
       '<h1 class="hn-t"><span>Sua ceia</span> <span>pronta,</span><br><span>feita pela</span> <span class="hn-v">Deusa<i>.</i></span></h1></div>' +
       '<div class="hn-palco" aria-hidden="true">' +
       '<img class="hn-bico hn-b1" src="img/bico-estrela-verde.webp" alt="" width="52" height="52">' +
@@ -315,7 +317,7 @@
       '<img class="hn-bico hn-b2" src="img/bico-roseta-rosa.webp" alt="" width="62" height="62">' +
       '<img class="hn-bico hn-b3" src="img/bico-espiral-verde.webp" alt="" width="44" height="44"></div>' +
       '<div class="hn-acao"><p class="hn-ilus">Imagens ilustrativas</p>' +
-      '<button type="button" class="btnp hn-cta" data-acao="ir" data-h="#cat/festas" data-caminho="natal"><span>Fazer meu pedido de Natal</span><span aria-hidden="true">›</span></button></div>' +
+      '<button type="button" class="btnp hn-cta" data-acao="ir" data-h="#cat/festas" data-caminho="natal"><span>Pedir para o Ano Novo</span><span aria-hidden="true">›</span></button></div>' +
       '</div></section>';
   }
 
@@ -402,7 +404,7 @@
     h += fileira('Mais pedidos', '', mais, '', 'encomenda');
 
     if (festasAtivo()) {
-      h += '<section class="faixa-festas" data-area="festas">' + fileira('Festas de fim de ano', 'Retirada 23, 24, 30 e 31/12, com hora marcada', FE.combos.map(cCombo).concat(['empadao_frango', 'empadao_camarao', 'salpicao', 'pave_pistache'].map(function (id) { return cAvulso(avulso(id)); })), '#cat/festas') + '</section>';
+      h += '<section class="faixa-festas" data-area="festas">' + fileira('Festas de fim de ano', 'Retirada 30 e 31/12, com hora marcada', FE.combos.map(cCombo).concat(['empadao_frango', 'empadao_camarao', 'salpicao', 'pave_pistache'].map(function (id) { return cAvulso(avulso(id)); })), '#cat/festas') + '</section>';
     }
     h += fileira('Kits festa', 'Você escolhe sabores e decoração', EN.kits.map(cardKit), '#cat/kits');
     h += fileira('Bolos', 'Em chantininho, de ' + kgTxt(EN.boloKg.min) + ' a ' + kgTxt(EN.boloKg.max), EN.bolos.map(function (b) { return cBolo(b); }), '#cat/bolos');
@@ -421,7 +423,7 @@
       h += '<p class="lead">Bolo, salgados e doces. Você escolhe sabores e decoração. Peça com ' + EN.diasUteisMinimos + ' dias úteis.</p><div class="grade">' + EN.kits.map(cardKit).join('') + '</div>';
     } else if (id === 'bolos') {
       h += '<p class="lead">Em chantininho, de ' + kgTxt(EN.boloKg.min) + ' a ' + kgTxt(EN.boloKg.max) + '. Troca de cor dentro da paleta sem custo.</p>';
-      if (festasAtivo()) h += '<button type="button" class="atalho-festa" data-acao="ir" data-h="#cat/festas"><img src="img/festas-modelo_pinheirinhos.webp" alt="" width="64" height="64" loading="lazy"><span style="flex:1"><b>Modelos de festa para a ceia e a virada</b><span class="af-leg">' + FE.modelos.length + ' decorações especiais de fim de ano</span></span><span class="af-ir">Ver em Festas 2026 ›</span></button>';
+      if (festasAtivo()) h += '<button type="button" class="atalho-festa" data-acao="ir" data-h="#cat/festas"><img src="img/festas-modelo_lacos.webp" alt="" width="64" height="64" loading="lazy"><span style="flex:1"><b>Modelos de festa para a virada</b><span class="af-leg">' + FE.modelos.length + ' decorações especiais de fim de ano</span></span><span class="af-ir">Ver em Festas 2026 ›</span></button>';
       h += ancoras([['sec-sabores', 'Sabores'], ['sec-modelos', 'Modelos de decoração']]);
       h += '<h2 class="sub-sec" id="sec-sabores">Sabores</h2><div class="grade">' + EN.bolos.map(function (b) { return cBolo(b); }).join('') + '</div>';
       h += '<h2 class="sub-sec" id="sec-modelos">Modelos de decoração</h2><p class="leg">Escolha o visual e depois o sabor. Também dá para mandar uma foto de referência.</p><div class="grade">' + EN.modelos.map(cModeloEnc).join('') + '</div>';
@@ -432,7 +434,7 @@
       h += '<p class="lead">Massa que desmancha na boca, com recheio cremoso. Escolha o sabor e o tamanho.</p><div class="grade">' + empadoesNormais().map(cEmpadao).join('') + '</div>';
     } else if (id === 'festas') {
       var sab = saboresFesta();
-      h += '<p class="lead">Ceia de Natal e virada do ano. Retirada 23, 24, 30 e 31/12, com hora marcada.</p>';
+      h += '<p class="lead">Ceia para a virada do ano. Retirada 30 e 31/12, com hora marcada.</p>';
       h += ancoras([['sec-bolos', 'Bolos'], ['sec-combos', 'Combos']].concat(FE.avulsos.map(function (g) { return [idSec(g.secao), g.secao]; })).concat([['sec-salgados', 'Salgados'], ['sec-doces', 'Doces']]));
       h += '<h2 class="sub-sec" id="sec-bolos">Bolos de festa</h2><p class="leg">Escolha o modelo, depois o sabor e o tamanho.</p><div class="grade g-mod">' + FE.modelos.map(cModeloFesta).join('') + '</div>';
       h += '<button type="button" class="linha-sab" data-acao="folha" data-tipo="bolofesta" data-id="festa"><b>' + sab.length + ' sabores</b><span>' + sab.slice(0, 3).map(function (s) { return esc(s.nome); }).join(', ') + ' e mais</span><u>ver todos</u></button>';
@@ -461,7 +463,7 @@
     if (festasAtivo()) it.push(['#cat/festas', 'Festas', '<path d="M12 3l3 6 6 .5-4.5 4 1.5 6.5-6-3.5-6 3.5 1.5-6.5L3 9.5 9 9z"/>']);
     it.push(['#pedido', 'Pedido', '<path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/>']);
     var h = '';
-    if (!n && (!atual || atual === '#') && festasAtivo()) h += '<button type="button" class="flut flut-natal" id="flut-natal" data-acao="ir" data-h="#cat/festas" data-caminho="natal"><b>Fazer meu pedido de Natal</b><span aria-hidden="true">›</span></button>';
+    if (!n && (!atual || atual === '#') && festasAtivo()) h += '<button type="button" class="flut flut-natal" id="flut-natal" data-acao="ir" data-h="#cat/festas" data-caminho="natal"><b>Pedir para o Ano Novo</b><span aria-hidden="true">›</span></button>';
     if (n && atual !== '#pedido') h += '<button type="button" class="flut" data-acao="ver-pedido"><span>' + n + (n > 1 ? ' itens' : ' item') + ' · ' + (st.carrinho.tipo === 'festas' ? 'festas' : 'encomenda') + '</span><b>Ver pedido · ' + brl(totalCarrinho()) + '</b></button>';
     return h + '<nav class="nav-inf" aria-label="Navegação"><div class="in">' + it.map(function (x) {
       var on = x[0] === atual || (x[0] === '#cat/kits' && /^#cat\/(kits|bolos|salgados|doces|empadoes)$/.test(atual));
@@ -730,7 +732,7 @@
     if (f.tipo === 'kit') return 'img/enc-kit-' + f.id + '.webp';
     if (f.tipo === 'bolo' || f.tipo === 'unid' || f.tipo === 'modelo') return 'img/enc-' + f.id + '.webp';
     if (f.tipo === 'combo' || f.tipo === 'avulso') return 'img/festas-' + f.id + '.webp';
-    return 'img/festas-modelo_' + (f.modelo || 'pinheirinhos') + '.webp';
+    return 'img/festas-modelo_' + (f.modelo || FE.modelos[0].id) + '.webp';
   }
   function folhaHtml() {
     var f = st.folha, p = produtoFolha(f), h = '<div class="veu" data-acao="fechar-folha"><div class="folha" role="dialog" aria-modal="true" aria-labelledby="folha-t" data-parar="1"><div class="fd-img"><img src="' + imgFolha(f) + '" alt=""></div><div class="fd-body"><div class="alca" aria-hidden="true"></div>';
@@ -773,7 +775,7 @@
       else h += '<p class="lead">Escolha o sabor, o tamanho e o modelo.</p>';
       h += '<h3 class="bloco">Sabor</h3><div class="lista-sab">' + saboresFesta().map(function (s) { return '<button type="button" class="op" data-acao="sabor" data-v="' + s.id + '" aria-pressed="' + (f.sabor === s.id) + '"><span class="ck" aria-hidden="true"></span><span style="flex:1">' + esc(s.nome) + (s.id === 'pistache' ? ' <span class="eb selo">Novo</span>' : '') + '<span class="leg">' + esc(s.desc) + '</span></span><span class="leg">' + brlCurto(s.kg) + '/kg</span></button>'; }).join('') + '</div>';
       h += '<div class="item" style="border:0;margin-top:8px"><div style="flex:1"><p style="font-weight:800">Tamanho</p><p class="leg">Serve cerca de ' + Math.round(f.kg * 10) + ' pessoas</p></div>' + passo('kg', 'kg', f.kg, EN.boloKg.min, EN.boloKg.max, 'peso', kgTxt(f.kg)) + '</div>';
-      ['Para a ceia', 'Para a virada'].forEach(function (g, i) {
+      ['Para a ceia', 'Para a virada'].filter(function (g) { return FE.modelos.some(function (m) { return m.grupo === g; }); }).forEach(function (g, i) {
         h += '<h3 class="bloco"' + (i === 0 ? ' id="sec-trocar-modelo"' : '') + '>' + (mEsc && i === 0 ? 'Trocar modelo: ' : '') + g + '</h3><div class="mods">' + FE.modelos.filter(function (m) { return m.grupo === g; }).map(function (m) { return '<button type="button" class="mod" aria-pressed="' + (f.modelo === m.id) + '" data-acao="modfesta" data-v="' + m.id + '"><img src="img/festas-modelo_' + m.id + '.webp" alt="" loading="lazy"><span>' + esc(m.nome) + '</span></button>'; }).join('') + '</div>';
       });
     }
@@ -846,8 +848,8 @@
       h += '<p class="leg" style="margin-top:14px">Horário</p><div class="chips" role="group" aria-label="Horário da retirada">' + janelasDoDia(E.festaData).map(function (b) { var ch = janelaCheia(E.festaData, b); return '<button type="button" class="chip" data-acao="janela" data-v="' + b + '" aria-pressed="' + (!ch && E.janela === b) + '"' + (ch ? ' disabled aria-label="' + b + ', horário cheio"' : '') + '>' + b + '</button>'; }).join('') + '</div>' + erro('horario');
       h += '<p class="leg" style="margin-top:8px">Cada horário recebe até ' + FE.pedidosPorJanela + ' pedidos.' + (janelasDoDia(E.festaData).some(function (b) { return janelaCheia(E.festaData, b); }) ? ' Os riscados já estão cheios.' : '') + '</p>';
     } else {
-      var hrs = E.data ? horariosDoDia(E.data).filter(function (t) { return !horaCheia(E.data, t); }) : [], urg = encEmCimaDaHora(E.data);
-      h += '<label class="campo"><span>Para quando você quer?</span><div class="data-campo' + (E.data ? '' : ' vazio') + '"><input type="date" data-campo="enc.data" min="' + hojeISO() + '" value="' + esc(E.data) + '"><i aria-hidden="true">Escolher a data</i></div></label>' + erro('data');
+      var hrs = E.data && E.data >= primeiroDia() ? horariosDoDia(E.data).filter(function (t) { return !horaCheia(E.data, t); }) : [], urg = E.data >= primeiroDia() && encEmCimaDaHora(E.data);
+      h += (primeiroDia() > hojeISO() ? '<p class="aviso">A agenda até ' + dataBR(EN.fechadoAte) + ' já está completa. Escolha um dia a partir de ' + dataBR(primeiroDia()) + '.</p>' : '') + '<label class="campo"><span>Para quando você quer?</span><div class="data-campo' + (E.data ? '' : ' vazio') + '"><input type="date" data-campo="enc.data" min="' + primeiroDia() + '" value="' + esc(E.data) + '"><i aria-hidden="true">Escolher a data</i></div></label>' + erro('data');
       if (urg) h += '<p class="aviso">Dia ' + dataBR(E.data) + ' é em cima da hora. A Deusa confirma pelo WhatsApp se consegue fazer até lá.</p>';
       h += '<label class="campo"><span>Horário' + (E.data ? ' de ' + DIAS[dowIso(E.data)] : '') + '</span><select data-campo="enc.horario"' + (E.data && hrs.length ? '' : ' disabled') + '><option value="">' + (!E.data ? 'Escolha o dia primeiro' : hrs.length ? 'Escolher' : 'Sem horários neste dia') + '</option>' + hrs.map(function (t) { return '<option' + (E.horario === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></label>' + erro('horario');
       h += '<p class="leg" style="margin-top:6px">Segunda a sexta das 8h às 18h, sábado das 8h às 16h e domingo das 8h às 12h. Sujeito à agenda: a Deusa confirma no WhatsApp.</p>';
@@ -924,7 +926,7 @@
       if (!E.janela || janelasDoDia(E.festaData).indexOf(E.janela) < 0) er.horario = 'Escolha o horário.'; else if (janelaCheia(E.festaData, E.janela)) er.horario = 'Esse horário encheu. Escolha outro.';
       retirada = E.festaData ? byId(FE.datas.map(function (d) { return { id: d.iso, r: d.rotulo }; }), E.festaData).r + ', ' + E.janela : '';
     } else {
-      if (!E.data) er.data = 'Escolha o dia.'; else if (E.data < hojeISO()) er.data = 'Escolha um dia a partir de hoje.';
+      if (!E.data) er.data = 'Escolha o dia.'; else if (E.data < primeiroDia()) er.data = primeiroDia() > hojeISO() ? 'Escolha um dia a partir de ' + dataBR(primeiroDia()) + '.' : 'Escolha um dia a partir de hoje.';
       if (!E.horario) er.horario = 'Escolha o horário.'; else if (horaCheia(E.data, E.horario)) er.horario = 'Esse horário encheu. Escolha outro.';
       retirada = E.data ? cap(DIAS[dowIso(E.data)]) + ', ' + dataBR(E.data) + ' às ' + E.horario : '';
     }

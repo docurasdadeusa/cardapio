@@ -39,6 +39,8 @@ window.CATALOGO = {
 
   encomenda: {
     diasUteisMinimos: 3,
+    // Agenda cheia: encomendas até este dia (inclusive) não são aceitas pelo site. Reabre sozinha no dia seguinte.
+    fechadoAte: "2026-12-26",
     sinal: 0.5,
     minPorSabor: 20,
     passo: 5,
@@ -122,13 +124,8 @@ window.CATALOGO = {
   festas: {
     ativoAte: "2026-12-31",
     // Dias da semana conferidos no calendário de 2026.
-    // Sexta 18/12 aberta em 14/12 para pedido antecipado. Dia que já passou some sozinho da tela.
+    // Natal encerrado em 23/12 (18, 23, 24 e 26/12 saíram da lista). Seguem só os dias do Ano Novo.
     datas: [
-      { iso: "2026-12-18", rotulo: "Sex, 18/12" },
-      { iso: "2026-12-23", rotulo: "Qua, 23/12" },
-      { iso: "2026-12-24", rotulo: "Qui, 24/12" },
-      // Sábado 26/12 aberto em 21/12 a pedido. "ate" é a hora em que a loja fecha no dia: horários depois dela não aparecem.
-      { iso: "2026-12-26", rotulo: "Sáb, 26/12", ate: 16 },
       { iso: "2026-12-30", rotulo: "Qua, 30/12" },
       { iso: "2026-12-31", rotulo: "Qui, 31/12" }
     ],
@@ -167,9 +164,9 @@ window.CATALOGO = {
     // Bolos de festa: sabores do cardápio mais o pistache, com modelos da ceia e da virada.
     boloPistache: { id: "pistache", nome: "Pistache", desc: "Massa fofinha com creme sabor pistache.", kg: 115 },
     modelos: [
-      { id: "guirlanda_verde", grupo: "Para a ceia", nome: "Guirlanda verde" },
-      { id: "pinheirinhos", grupo: "Para a ceia", nome: "Pinheirinhos" },
-      { id: "verde_elegante", grupo: "Para a ceia", nome: "Verde elegante" },
+      // Natal encerrado: { id: "guirlanda_verde", grupo: "Para a ceia", nome: "Guirlanda verde" },
+      // Natal encerrado: { id: "pinheirinhos", grupo: "Para a ceia", nome: "Pinheirinhos" },
+      // Natal encerrado: { id: "verde_elegante", grupo: "Para a ceia", nome: "Verde elegante" },
       { id: "lacos", grupo: "Para a virada", nome: "Laços dourados" },
       { id: "perolas", grupo: "Para a virada", nome: "Pérolas douradas" },
       { id: "borda_dourada", grupo: "Para a virada", nome: "Borda dourada" }
