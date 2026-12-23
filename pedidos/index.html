@@ -531,10 +531,12 @@ function valores() {
   var end = 'Rua Barão de Mamoré, 327, Várzea, Recife, PE. Próximo ao Instituto Ricardo Brennand.', hr = asHoras(p.hora), oi = 'Oi, ' + o.primeiro + '! ', qd = !p.data ? 'a data combinada' : o.d === 0 ? 'hoje' : o.d === 1 ? 'amanhã' : diaLongo(p.data);
   var resto = o.deve ? '\n\nFicam só ' + o.faltaTxt + ' para acertar, do jeito que for melhor para você: Pix, cartão ou dinheiro.' : '';
   var conf = !o.deve ? 'Recebemos o pagamento e está tudo certo para ' + qd + hr + '.' : p.pago ? 'Recebemos seu sinal e seu pedido está confirmado para ' + qd + hr + '.' : 'Seu pedido está anotado para ' + qd + hr + '.\n\nPara garantir a data, é só acertar metade agora, ' + o.metadeTxt + '. Prefere Pix, cartão ou dinheiro?';
+  var oiTd = 'Oi, ' + o.primeiro + '! Tudo bem?\n\n', dmTxt = p.data ? p.data.slice(8, 10) + '/' + p.data.slice(5, 7) : '';
+  var ret = '\n\nRetirada: ' + (!p.data ? 'na data combinada' : (o.d === 0 ? 'hoje, ' + dmTxt : o.d === 1 ? 'amanhã, ' + dmTxt : diaLongo(p.data))) + hr + '\nEndereço: Rua Barão de Mamoré, 327, Várzea, próximo ao Instituto Ricardo Brennand\n\nQualquer dúvida, é só chamar. ';
   var tp = [
     ['confirmar', 'Confirmar\npedido', oi + 'Obrigada pela confiança. ' + conf, false],
-    ['chegando', 'Está\nchegando', oi + 'Seu pedido está chegando, e a gente vai preparar tudo com muito carinho. A retirada é ' + qd + hr + '. Quer ajustar alguma coisa?\n\nTe esperamos aqui: ' + end, !(o.d > 0)],
-    ['hoje', 'É hoje', oi + 'Chegou o dia. Está tudo sendo feito com muito carinho, e te esperamos' + (hr.replace(/^,/, '') || ' por aqui') + '.\n\n' + end + resto, o.d !== 0],
+    ['chegando', 'Está\nchegando', oiTd + 'Seu pedido está chegando, e já estamos preparando tudo com muito carinho.' + ret + (o.d === 1 ? 'Até amanhã!' : 'Até lá!'), !(o.d > 0)],
+    ['hoje', 'É hoje', oiTd + 'Seu pedido já está em produção, sendo feito com muito carinho.' + ret + 'Até mais tarde!', o.d !== 0],
     ['pronto', 'Está\npronto', oi + 'Seu pedido ficou pronto, e ficou ' + (p.bolo ? 'lindo' : 'uma delícia') + '. Já pode vir buscar. Se preferir, a gente coloca no carro de aplicativo para você.' + resto + '\n\nEsperamos que você goste.', false]
   ].filter(function (m) { return m[0] !== 'confirmar' || p.st === 0 || (p.st === 1 && !p.pago); });
   var ideal = p.st === 0 || (p.st === 1 && !p.pago && o.d > 3) ? 'confirmar' : p.st === 2 ? 'pronto' : o.d === 0 ? 'hoje' : o.d > 0 ? 'chegando' : 'pronto';
