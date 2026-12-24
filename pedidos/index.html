@@ -533,12 +533,19 @@ function valores() {
   var conf = !o.deve ? 'Recebemos o pagamento e está tudo certo para ' + qd + hr + '.' : p.pago ? 'Recebemos seu sinal e seu pedido está confirmado para ' + qd + hr + '.' : 'Seu pedido está anotado para ' + qd + hr + '.\n\nPara garantir a data, é só acertar metade agora, ' + o.metadeTxt + '. Prefere Pix, cartão ou dinheiro?';
   var oiTd = 'Oi, ' + o.primeiro + '! Tudo bem?\n\n', dmTxt = p.data ? p.data.slice(8, 10) + '/' + p.data.slice(5, 7) : '';
   var ret = '\n\nRetirada: ' + (!p.data ? 'na data combinada' : (o.d === 0 ? 'hoje, ' + dmTxt : o.d === 1 ? 'amanhã, ' + dmTxt : diaLongo(p.data))) + hr + '\nEndereço: Rua Barão de Mamoré, 327, Várzea, próximo ao Instituto Ricardo Brennand\n\nQualquer dúvida, é só chamar. ';
+  /* mudança de horário: 45 minutos de folga; COMBINADO guarda horários já acertados para um pedido */
+  var COMBINADO = { FES068: '17:00', FESZ60AQ: '18:00' }, mh = String(p.hora || '').match(/^(\d{1,2})(?::(\d\d)|h(\d\d)?)/), min0 = mh ? +mh[1] * 60 + +(mh[2] || mh[3] || 0) : 0, m1 = min0 + 45;
+  var horaNova = COMBINADO[p.id] || ('0' + Math.floor(m1 / 60)).slice(-2) + ':' + ('0' + m1 % 60).slice(-2), janela = / às /.test(p.hora || '');
+  var atraso = oiTd + 'Seu pedido está sendo finalizado. Tivemos um imprevisto e, para você não chegar e precisar esperar, sua retirada pode ser hoje às ' + hora(horaNova) + '?' +
+    (janela ? '\n\nAvisamos por aqui se ficar pronto antes.' : '\n\nEstamos buscando manter o horário das ' + hora(p.hora) + ' e avisamos por aqui se ficar pronto antes.') +
+    '\n\nEndereço: Rua Barão de Mamoré, 327, Várzea, próximo ao Instituto Ricardo Brennand\n\nObrigada pela compreensão!';
   var tp = [
     ['confirmar', 'Confirmar\npedido', oi + 'Obrigada pela confiança. ' + conf, false],
     ['chegando', 'Está\nchegando', oiTd + 'Seu pedido está chegando, e já estamos preparando tudo com muito carinho.' + ret + (o.d === 1 ? 'Até amanhã!' : 'Até lá!'), !(o.d > 0)],
     ['hoje', 'É hoje', oiTd + 'Seu pedido já está em produção, sendo feito com muito carinho.' + ret + 'Até mais tarde!', o.d !== 0],
-    ['pronto', 'Está\npronto', oi + 'Seu pedido ficou pronto, e ficou ' + (p.bolo ? 'lindo' : 'uma delícia') + '. Já pode vir buscar. Se preferir, a gente coloca no carro de aplicativo para você.' + resto + '\n\nEsperamos que você goste.', false]
-  ].filter(function (m) { return m[0] !== 'confirmar' || p.st === 0 || (p.st === 1 && !p.pago); });
+    ['pronto', 'Está\npronto', oi + 'Seu pedido ficou pronto, e ficou ' + (p.bolo ? 'lindo' : 'uma delícia') + '. Já pode vir buscar. Se preferir, a gente coloca no carro de aplicativo para você.' + resto + '\n\nEsperamos que você goste.', false],
+    ['atraso', 'Mudar\nhorário', atraso, false]
+  ].filter(function (m) { return m[0] !== 'atraso' || (o.d === 0 && mh && p.st < 2); }).filter(function (m) { return m[0] !== 'confirmar' || p.st === 0 || (p.st === 1 && !p.pago); });
   var ideal = p.st === 0 || (p.st === 1 && !p.pago && o.d > 3) ? 'confirmar' : p.st === 2 ? 'pronto' : o.d === 0 ? 'hoje' : o.d > 0 ? 'chegando' : 'pronto';
   var sel = tp.filter(function (m) { return m[0] === (S.msg || ideal); })[0] || tp[tp.length - 1], numero = '55' + p.tel, txt = encodeURIComponent(sel[2]);
   Object.assign(r, {
