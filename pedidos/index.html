@@ -51,6 +51,7 @@ input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px soli
 <button onClick="{{ a.toca }}" aria-pressed="{{ a.on }}" style="font-family: inherit; color: {{a.cor}}; background: none; border: 0; border-bottom: 5px solid {{a.traco}}; margin-bottom: -2px; padding: 0 2px 6px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0; cursor: pointer"><span style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 38px; line-height: 40px; font-weight: 800">{{ a.n }}</span><span style="font-size: 16px; line-height: 18px; font-weight: 500">{{ a.un }}</span><span style="font-size: 17px; line-height: 24px; font-weight: 700; white-space: nowrap">{{ a.nome }}</span></button>
 </sc-for>
 </div>
+<sc-if value="{{ temTarde }}"><button onClick="{{ verTarde }}" style="font-family: inherit; color: #3A2220; text-align: left; background: none; border: 0; padding: 0; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer"><span style="font-size: 18px; line-height: 24px; font-weight: 500">{{ txtTarde }}</span><span style="font-size: 18px; line-height: 24px; font-weight: 700; color: #B81F55; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap">Ver</span></button></sc-if>
 <sc-if value="{{ temVal }}">
 <button onClick="{{ verVal }}" style="font-family: inherit; color: #3A2220; text-align: left; background: none; border: 0; padding: 0; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer"><span style="font-size: 18px; line-height: 24px; font-weight: 500">{{ txtVal }}</span><span style="font-size: 18px; line-height: 24px; font-weight: 700; color: #B81F55; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap">{{ verValTxt }}</span></button>
 </sc-if>
@@ -474,7 +475,9 @@ function valores() {
   var noDia = function (x) { return gerais.filter(function (y) { var n = dd(y); return n !== null && n >= x[1] && n <= x[2]; }); };
   var val = gerais.filter(function (x) { return x.st === 0; }), atr = gerais.filter(function (x) { return dd(x) !== null && dd(x) < 0; }), atrOk = atr.filter(function (x) { return x.st > 0; });
   var atencao = val.concat(atrOk);
-  var base = S.aba === 'validar' ? atencao : S.aba === 'natal' ? natal : S.aba === 'todos' ? gerais.filter(function (x) { return sem(x.nome).indexOf(sem(S.busca)) >= 0; }) : noDia(def);
+  /* retiradas de hoje das 16h às 18h, com as de Natal e Ano Novo */
+  var tarde = todos.filter(function (x) { var k = parseInt(x.hora, 10); return dd(x) === 0 && k >= 16 && k < 18; });
+  var base = S.aba === 'tarde' ? tarde : S.aba === 'validar' ? atencao : S.aba === 'natal' ? natal : S.aba === 'todos' ? gerais.filter(function (x) { return sem(x.nome).indexOf(sem(S.busca)) >= 0; }) : noDia(def);
   var ord = function (a, b) { return ((a.data || '0') + (a.hora || '')).localeCompare((b.data || '0') + (b.hora || '')); };
   var antes = function (x) { var n = dd(x); return n !== null && n < 0 ? 1 : 0; };
   var lista = base.slice().sort(function (a, b) { return S.aba === 'validar' && antes(a) !== antes(b) ? antes(a) - antes(b) : ord(a, b); }).map(ver), prim = lista.slice(0, 1).map(function (x) { return Object.assign(x, { flex: '1 0 auto', maxh: '520px' }); }), outros = lista.slice(1).map(function (x) { return Object.assign(x, { flex: 'none', maxh: 'none' }); });
@@ -487,7 +490,8 @@ function valores() {
     abas: defs.map(function (x) { var n = noDia(x).length, on = S.aba === x[0]; return { nome: x[0], n: n, un: n === 1 ? 'pedido' : 'pedidos', on: on, cor: on ? '#B81F55' : '#3A2220', traco: on ? '#D92B68' : 'transparent', toca: ir(x[0]) }; }),
     temVal: atencao.length > 0 && S.aba !== 'validar', semVal: !atencao.length, verVal: ir('validar'), verValTxt: atrOk.length ? 'Ver' : 'Validar',
     txtVal: !atrOk.length ? (val.length === 1 ? '1 pedido para validar' : val.length + ' pedidos para validar') : [val.length ? val.length + ' para validar' : '', atrOk.length + (atrOk.length === 1 ? ' atrasado' : ' atrasados')].filter(String).join(', '),
-    vendoTodos: S.aba === 'todos', tituloLista: S.aba === 'validar' ? (atrOk.length ? 'Precisam de atenção' : 'Pedidos para validar') : S.aba === 'todos' ? 'Todos os pedidos' : S.aba === 'natal' ? 'Natal e Ano Novo' : '',
+    temTarde: tarde.length > 3 && S.aba !== 'tarde', txtTarde: tarde.length + ' pedidos hoje, 16h às 18h', verTarde: ir('tarde'),
+    vendoTodos: S.aba === 'todos', tituloLista: S.aba === 'tarde' ? 'Hoje, 16h às 18h' : S.aba === 'validar' ? (atrOk.length ? 'Precisam de atenção' : 'Pedidos para validar') : S.aba === 'todos' ? 'Todos os pedidos' : S.aba === 'natal' ? 'Natal e Ano Novo' : '',
     busca: S.busca, setBusca: function (e) { S.busca = e.target.value; desenha(); }, primeiros: prim, outros: outros, temOutros: outros.length > 0, semOutros: !outros.length, vazio: !lista.length,
     txtOutros: 'Mais ' + outros.length + (outros.length === 1 ? ' pedido abaixo' : ' pedidos abaixo'), descer: function (e) { var c = e.currentTarget.closest('[data-rolo]'); if (c) c.scrollBy({ top: c.clientHeight - 60, behavior: 'smooth' }); },
     vazioTit: S.aba === 'Hoje' ? 'Hoje não tem pedido' : def ? 'Não tem pedido nesses dias' : 'Nenhum pedido encontrado', temProx: !!prox, abreProx: prox ? prox.abre : null,
